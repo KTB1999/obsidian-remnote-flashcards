@@ -160,7 +160,7 @@ function parseFlashcards(content, filePath) {
 function collectUntilBlank(lines, nextLine) {
   const rest = [];
   let j = nextLine;
-  while (j < lines.length && lines[j].trim() !== "") {
+  while (j < lines.length && lines[j].trim() !== "" && !/^ {0,3}#{1,6}\s/.test(lines[j])) {
     rest.push(lines[j]);
     j++;
   }
@@ -183,9 +183,16 @@ function closeSplitMarker(front, back) {
 function cleanFront(raw) {
   return raw.replace(/^[\s]*[-*+]\s+/, "").replace(/^\s*\d+\.\s+/, "").replace(/^\s*#+\s+/, "").trim();
 }
+function canRevealStepwise(items) {
+  return items.length >= 2 && items.slice(1).every((it) => it.listItem || it.rateable);
+}
 function parseMultilayerItems(back) {
   const lines = back.split("\n");
   const indentOf = (l) => l.match(/^[\t ]*/)[0].length;
+  const hasSeparator = (l) => {
+    const c = l.trim().replace(/^[-*+]\s+/, "");
+    return findSeparator(c, ":::") !== -1 || findSeparator(c, "::") !== -1;
+  };
   const items = [];
   let i = 0;
   while (i < lines.length) {
@@ -199,11 +206,7 @@ function parseMultilayerItems(back) {
     const head = dropIdx !== -1 ? content.slice(0, dropIdx) : content;
     const tail = dropIdx !== -1 ? content.slice(dropIdx + 3).trim() : "";
     const basicIdx = findSeparator(head, "::");
-    if (dropIdx === -1 && basicIdx === -1) {
-      items.push({ key: content, answer: "", sub: "", rateable: false });
-      i++;
-      continue;
-    }
+    const listItem = /^\s*(?:[-*+]|\d+[.)])\s/.test(line);
     const indent = indentOf(line);
     const sub = [];
     let j = i + 1;
@@ -211,9 +214,19 @@ function parseMultilayerItems(back) {
       sub.push(lines[j]);
       j++;
     }
+    if (dropIdx === -1 && basicIdx === -1) {
+      if (sub.some(hasSeparator)) {
+        items.push({ key: content, answer: "", sub: "", rateable: false, listItem });
+        i++;
+      } else {
+        items.push({ key: content, answer: "", sub: sub.join("\n"), rateable: false, listItem });
+        i = j;
+      }
+      continue;
+    }
     const key = (basicIdx !== -1 ? head.slice(0, basicIdx) : head).trim();
     const answer = [basicIdx !== -1 ? head.slice(basicIdx + 2).trim() : "", tail].filter(Boolean).join(" ");
-    items.push({ key, answer, sub: sub.join("\n"), rateable: true });
+    items.push({ key, answer, sub: sub.join("\n"), rateable: true, listItem });
     i = j;
   }
   return items;
@@ -632,6 +645,11 @@ var ReviewModal = class extends import_obsidian.Modal {
   }
   // ── Dropdown ──────────────────────────────────────────────────────────────
   async renderDropdown(container, card) {
+    const items = parseMultilayerItems(card.back);
+    if (canRevealStepwise(items)) {
+      await this.renderStepwise(container, card, items);
+      return;
+    }
     const dropEl = container.createDiv("remnote-dropdown-answer remnote-blurred");
     await import_obsidian.MarkdownRenderer.render(this.app, card.back, dropEl, card.filePath, this.plugin);
     const revealBtn = container.createEl("button", { text: "Antwort anzeigen", cls: "remnote-btn remnote-btn-reveal" });
@@ -654,6 +672,11 @@ var ReviewModal = class extends import_obsidian.Modal {
   }
   // ── Multilayer ────────────────────────────────────────────────────────────
   async renderMultilayer(container, card) {
+    const items = parseMultilayerItems(card.back);
+    if (canRevealStepwise(items)) {
+      await this.renderStepwise(container, card, items);
+      return;
+    }
     const revealBtn = container.createEl("button", { text: "Unterfragen anzeigen  [Space]", cls: "remnote-btn remnote-btn-reveal" });
     revealBtn.onclick = async () => {
       revealBtn.style.display = "none";
@@ -677,8 +700,6 @@ var ReviewModal = class extends import_obsidian.Modal {
     document.addEventListener("keydown", this.keyHandler);
   }
   async renderMultilayerItems(back, container, card) {
-    const ratingOrder = ["again", "hard", "good", "easy"];
-    const ratingValue = (r) => ratingOrder.indexOf(r);
     const parsedItems = parseMultilayerItems(back);
     const rateableItems = parsedItems.filter((it) => it.rateable);
     if (rateableItems.length === 0) {
@@ -686,69 +707,141 @@ var ReviewModal = class extends import_obsidian.Modal {
       this.showAnswerActions(container, card);
       return;
     }
-    const ratings = /* @__PURE__ */ new Map();
-    for (let idx = 0; idx < parsedItems.length; idx++) {
-      const item = parsedItems[idx];
-      if (!item.rateable) {
+    const collect = this.ratingCollector(rateableItems.length);
+    for (const item of parsedItems) {
+      if (!item.rateable && !item.sub) {
         const plain = container.createDiv("remnote-ml-plain");
         await import_obsidian.MarkdownRenderer.render(this.app, item.key, plain, card.filePath, this.plugin);
         continue;
       }
       const rateableIdx = rateableItems.indexOf(item);
-      const row = container.createDiv("remnote-ml-row remnote-ml-progressive");
-      const qEl = row.createDiv("remnote-ml-question remnote-ml-clickable");
-      await import_obsidian.MarkdownRenderer.render(this.app, item.key, qEl, card.filePath, this.plugin);
-      qEl.createSpan({ text: " \u25B6", cls: "remnote-ml-expand-hint" });
-      const expandArea = row.createDiv("remnote-ml-expand-area");
-      expandArea.style.display = "none";
-      let expanded = false;
-      qEl.onclick = async () => {
-        var _a;
-        if (expanded)
-          return;
-        expanded = true;
-        qEl.classList.remove("remnote-ml-clickable");
-        (_a = qEl.querySelector(".remnote-ml-expand-hint")) == null ? void 0 : _a.remove();
-        expandArea.style.display = "block";
-        if (item.answer) {
-          const aEl = expandArea.createDiv("remnote-ml-answer");
-          await import_obsidian.MarkdownRenderer.render(this.app, item.answer, aEl, card.filePath, this.plugin);
-        }
-        if (item.sub) {
-          const subEl = expandArea.createDiv("remnote-ml-subcontainer");
-          await this.renderMultilayerBack(item.sub, subEl, card.filePath);
-        }
-        const itemRatingWrap = expandArea.createDiv("remnote-ml-item-rating");
-        const btnRow = itemRatingWrap.createDiv("remnote-ml-item-btn-row");
-        const ratingDefs = [
-          { rating: "again", label: "Wieder" },
-          { rating: "hard", label: "Schwer" },
-          { rating: "good", label: "Gut" },
-          { rating: "easy", label: "Einfach" }
-        ];
-        for (const { rating, label } of ratingDefs) {
-          const btn = btnRow.createEl("button", {
-            cls: `remnote-btn remnote-ml-item-btn remnote-rating-${rating}`,
-            text: label
-          });
-          btn.onclick = () => {
-            btnRow.querySelectorAll("button").forEach((b) => {
-              b.disabled = true;
-              b.classList.remove("remnote-ml-item-btn-selected");
-            });
-            btn.classList.add("remnote-ml-item-btn-selected");
-            ratings.set(rateableIdx, rating);
-            if (ratings.size >= rateableItems.length) {
-              const worst = Array.from(ratings.values()).reduce(
-                (w, r) => ratingValue(r) < ratingValue(w) ? r : w
-              );
-              setTimeout(() => this.submitRating(worst), 350);
-            }
-          };
-        }
-      };
+      await this.renderItemRow(container, item, card, item.rateable ? (r) => collect(rateableIdx, r) : null);
     }
     this.showAiExplain(container, card);
+  }
+  // ── Step-by-step answer: one bullet per Space press ───────────────────────
+  async renderStepwise(container, card, items) {
+    const rateableItems = items.filter((it) => it.rateable);
+    const collect = this.ratingCollector(rateableItems.length);
+    const list = container.createDiv("remnote-multilayer-container");
+    list.style.display = "none";
+    const rows = [];
+    for (const item of items) {
+      const rateableIdx = rateableItems.indexOf(item);
+      const row = await this.renderItemRow(list, item, card, item.rateable ? (r) => collect(rateableIdx, r) : null);
+      row.style.display = "none";
+      rows.push(row);
+    }
+    if (!list.isConnected)
+      return;
+    let shown = 0;
+    const nextBtn = container.createEl("button", { cls: "remnote-btn remnote-btn-reveal" });
+    const setLabel = () => nextBtn.setText(`N\xE4chster Punkt (${shown + 1}/${rows.length})  [Space]`);
+    setLabel();
+    nextBtn.onclick = () => {
+      if (shown >= rows.length)
+        return;
+      const row = rows[shown++];
+      list.style.display = "";
+      row.style.display = "";
+      nextBtn.blur();
+      if (shown < rows.length) {
+        setLabel();
+        nextBtn.scrollIntoView({ block: "nearest" });
+        return;
+      }
+      nextBtn.style.display = "none";
+      row.scrollIntoView({ block: "nearest" });
+      if (rateableItems.length === 0)
+        this.showAnswerActions(container, card);
+      else
+        this.showAiExplain(container, card);
+    };
+    this.keyHandler = (e) => {
+      if (e.key === " " && !this.isRatingVisible(container)) {
+        e.preventDefault();
+        if (!e.repeat)
+          nextBtn.click();
+      }
+      if (e.key === "Backspace" && !this.isRatingVisible(container)) {
+        e.preventDefault();
+        this.goBack();
+      }
+    };
+    document.addEventListener("keydown", this.keyHandler);
+  }
+  /** A multi-part card counts as one: its overall rating is the worst part rating. */
+  ratingCollector(total) {
+    const order = ["again", "hard", "good", "easy"];
+    const ratings = /* @__PURE__ */ new Map();
+    return (idx, rating) => {
+      ratings.set(idx, rating);
+      if (ratings.size < total)
+        return;
+      const worst = Array.from(ratings.values()).reduce((w, r) => order.indexOf(r) < order.indexOf(w) ? r : w);
+      setTimeout(() => this.submitRating(worst), 350);
+    };
+  }
+  async renderItemRow(parent, item, card, onRate) {
+    const row = parent.createDiv("remnote-ml-row remnote-ml-progressive");
+    const qEl = row.createDiv("remnote-ml-question");
+    await import_obsidian.MarkdownRenderer.render(this.app, item.key, qEl, card.filePath, this.plugin);
+    if (!onRate && !item.answer && !item.sub)
+      return row;
+    qEl.addClass("remnote-ml-clickable");
+    qEl.createSpan({ text: " \u25B6", cls: "remnote-ml-expand-hint" });
+    const expandArea = row.createDiv("remnote-ml-expand-area");
+    expandArea.style.display = "none";
+    let expanded = false;
+    qEl.onclick = async () => {
+      var _a;
+      if (expanded)
+        return;
+      expanded = true;
+      qEl.removeClass("remnote-ml-clickable");
+      (_a = qEl.querySelector(".remnote-ml-expand-hint")) == null ? void 0 : _a.remove();
+      expandArea.style.display = "block";
+      if (item.answer) {
+        const aEl = expandArea.createDiv("remnote-ml-answer");
+        await import_obsidian.MarkdownRenderer.render(this.app, item.answer, aEl, card.filePath, this.plugin);
+      }
+      if (item.sub)
+        await this.renderSubLines(item.sub, expandArea.createDiv("remnote-ml-subcontainer"), card.filePath);
+      if (!onRate)
+        return;
+      const btnRow = expandArea.createDiv("remnote-ml-item-rating").createDiv("remnote-ml-item-btn-row");
+      const ratingDefs = [
+        { rating: "again", label: "Wieder" },
+        { rating: "hard", label: "Schwer" },
+        { rating: "good", label: "Gut" },
+        { rating: "easy", label: "Einfach" }
+      ];
+      for (const { rating, label } of ratingDefs) {
+        const btn = btnRow.createEl("button", {
+          cls: `remnote-btn remnote-ml-item-btn remnote-rating-${rating}`,
+          text: label
+        });
+        btn.onclick = () => {
+          btnRow.querySelectorAll("button").forEach((b) => {
+            b.disabled = true;
+          });
+          btn.classList.add("remnote-ml-item-btn-selected");
+          onRate(rating);
+        };
+      }
+    };
+    return row;
+  }
+  async renderSubLines(sub, container, filePath) {
+    const lines = sub.split("\n");
+    const hasCards = lines.some((l) => {
+      const c = l.trim().replace(/^[-*+]\s+/, "");
+      return findSeparator(c, ":::") !== -1 || findSeparator(c, "::") !== -1;
+    });
+    if (hasCards)
+      await this.renderMultilayerBack(sub, container, filePath);
+    else
+      await import_obsidian.MarkdownRenderer.render(this.app, dedent(lines), container, filePath, this.plugin);
   }
   async renderMultilayerBack(back, container, filePath) {
     var _a, _b, _c, _d, _e, _f;

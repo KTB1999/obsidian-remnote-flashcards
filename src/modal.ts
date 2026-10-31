@@ -2,7 +2,7 @@ import { App, Modal, MarkdownRenderer, Notice, TFile } from "obsidian";
 import { Flashcard, Rating, PluginData, SessionState } from "./types";
 import { applyRating, newRecord, isDue } from "./sm2";
 import { aiExplainAnswer } from "./ai";
-import { findSeparator, parseMultilayerItems } from "./parser";
+import { MultilayerItem, canRevealStepwise, dedent, findSeparator, parseMultilayerItems } from "./parser";
 import type RemNoteFlashcardsPlugin from "./main";
 
 export interface ReviewOptions {
@@ -225,6 +225,9 @@ export class ReviewModal extends Modal {
 
   // ── Dropdown ──────────────────────────────────────────────────────────────
   private async renderDropdown(container: HTMLElement, card: Flashcard) {
+    const items = parseMultilayerItems(card.back);
+    if (canRevealStepwise(items)) { await this.renderStepwise(container, card, items); return; }
+
     const dropEl = container.createDiv("remnote-dropdown-answer remnote-blurred");
     await MarkdownRenderer.render(this.app, card.back, dropEl, card.filePath, this.plugin);
 
@@ -243,6 +246,9 @@ export class ReviewModal extends Modal {
 
   // ── Multilayer ────────────────────────────────────────────────────────────
   private async renderMultilayer(container: HTMLElement, card: Flashcard) {
+    const items = parseMultilayerItems(card.back);
+    if (canRevealStepwise(items)) { await this.renderStepwise(container, card, items); return; }
+
     const revealBtn = container.createEl("button", { text: "Unterfragen anzeigen  [Space]", cls: "remnote-btn remnote-btn-reveal" });
     revealBtn.onclick = async () => {
       revealBtn.style.display = "none";
@@ -258,9 +264,6 @@ export class ReviewModal extends Modal {
   }
 
   private async renderMultilayerItems(back: string, container: HTMLElement, card: Flashcard) {
-    const ratingOrder: Rating[] = ["again", "hard", "good", "easy"];
-    const ratingValue = (r: Rating): number => ratingOrder.indexOf(r);
-
     const parsedItems   = parseMultilayerItems(back);
     const rateableItems = parsedItems.filter(it => it.rateable);
     if (rateableItems.length === 0) {
@@ -269,79 +272,138 @@ export class ReviewModal extends Modal {
       return;
     }
 
-    const ratings = new Map<number, Rating>();
-
-    for (let idx = 0; idx < parsedItems.length; idx++) {
-      const item = parsedItems[idx];
-
-      if (!item.rateable) {
+    const collect = this.ratingCollector(rateableItems.length);
+    for (const item of parsedItems) {
+      if (!item.rateable && !item.sub) {
         const plain = container.createDiv("remnote-ml-plain");
         await MarkdownRenderer.render(this.app, item.key, plain, card.filePath, this.plugin);
         continue;
       }
-
       const rateableIdx = rateableItems.indexOf(item);
-      const row = container.createDiv("remnote-ml-row remnote-ml-progressive");
-
-      const qEl = row.createDiv("remnote-ml-question remnote-ml-clickable");
-      await MarkdownRenderer.render(this.app, item.key, qEl, card.filePath, this.plugin);
-      qEl.createSpan({ text: " ▶", cls: "remnote-ml-expand-hint" });
-
-      const expandArea = row.createDiv("remnote-ml-expand-area");
-      expandArea.style.display = "none";
-
-      let expanded = false;
-      qEl.onclick = async () => {
-        if (expanded) return;
-        expanded = true;
-        qEl.classList.remove("remnote-ml-clickable");
-        qEl.querySelector<HTMLElement>(".remnote-ml-expand-hint")?.remove();
-        expandArea.style.display = "block";
-
-        if (item.answer) {
-          const aEl = expandArea.createDiv("remnote-ml-answer");
-          await MarkdownRenderer.render(this.app, item.answer, aEl, card.filePath, this.plugin);
-        }
-        if (item.sub) {
-          const subEl = expandArea.createDiv("remnote-ml-subcontainer");
-          await this.renderMultilayerBack(item.sub, subEl, card.filePath);
-        }
-
-        const itemRatingWrap = expandArea.createDiv("remnote-ml-item-rating");
-        const btnRow = itemRatingWrap.createDiv("remnote-ml-item-btn-row");
-
-        const ratingDefs: { rating: Rating; label: string }[] = [
-          { rating: "again", label: "Wieder" },
-          { rating: "hard",  label: "Schwer" },
-          { rating: "good",  label: "Gut" },
-          { rating: "easy",  label: "Einfach" },
-        ];
-
-        for (const { rating, label } of ratingDefs) {
-          const btn = btnRow.createEl("button", {
-            cls: `remnote-btn remnote-ml-item-btn remnote-rating-${rating}`,
-            text: label,
-          });
-          btn.onclick = () => {
-            btnRow.querySelectorAll<HTMLButtonElement>("button").forEach(b => {
-              b.disabled = true;
-              b.classList.remove("remnote-ml-item-btn-selected");
-            });
-            btn.classList.add("remnote-ml-item-btn-selected");
-            ratings.set(rateableIdx, rating);
-
-            if (ratings.size >= rateableItems.length) {
-              const worst = Array.from(ratings.values()).reduce((w, r) =>
-                ratingValue(r) < ratingValue(w) ? r : w
-              );
-              setTimeout(() => this.submitRating(worst), 350);
-            }
-          };
-        }
-      };
+      await this.renderItemRow(container, item, card, item.rateable ? (r) => collect(rateableIdx, r) : null);
     }
 
     this.showAiExplain(container, card);
+  }
+
+  // ── Step-by-step answer: one bullet per Space press ───────────────────────
+  private async renderStepwise(container: HTMLElement, card: Flashcard, items: MultilayerItem[]) {
+    const rateableItems = items.filter(it => it.rateable);
+    const collect = this.ratingCollector(rateableItems.length);
+
+    const list = container.createDiv("remnote-multilayer-container");
+    list.style.display = "none"; // no empty box before the first bullet
+    const rows: HTMLElement[] = [];
+    for (const item of items) {
+      const rateableIdx = rateableItems.indexOf(item);
+      const row = await this.renderItemRow(list, item, card, item.rateable ? (r) => collect(rateableIdx, r) : null);
+      row.style.display = "none";
+      rows.push(row);
+    }
+    if (!list.isConnected) return; // moved on to another card while rendering
+
+    let shown = 0;
+    const nextBtn = container.createEl("button", { cls: "remnote-btn remnote-btn-reveal" });
+    const setLabel = () => nextBtn.setText(`Nächster Punkt (${shown + 1}/${rows.length})  [Space]`);
+    setLabel();
+
+    nextBtn.onclick = () => {
+      if (shown >= rows.length) return;
+      const row = rows[shown++];
+      list.style.display = "";
+      row.style.display = "";
+      nextBtn.blur();
+      if (shown < rows.length) {
+        setLabel();
+        nextBtn.scrollIntoView({ block: "nearest" });
+        return;
+      }
+      nextBtn.style.display = "none";
+      row.scrollIntoView({ block: "nearest" });
+      if (rateableItems.length === 0) this.showAnswerActions(container, card);
+      else this.showAiExplain(container, card);
+    };
+
+    this.keyHandler = (e: KeyboardEvent) => {
+      if (e.key === " " && !this.isRatingVisible(container)) {
+        e.preventDefault();
+        if (!e.repeat) nextBtn.click(); // holding Space must not run through the whole list
+      }
+      if (e.key === "Backspace" && !this.isRatingVisible(container)) { e.preventDefault(); this.goBack(); }
+    };
+    document.addEventListener("keydown", this.keyHandler);
+  }
+
+  /** A multi-part card counts as one: its overall rating is the worst part rating. */
+  private ratingCollector(total: number) {
+    const order: Rating[] = ["again", "hard", "good", "easy"];
+    const ratings = new Map<number, Rating>();
+    return (idx: number, rating: Rating) => {
+      ratings.set(idx, rating);
+      if (ratings.size < total) return;
+      const worst = Array.from(ratings.values()).reduce((w, r) => (order.indexOf(r) < order.indexOf(w) ? r : w));
+      setTimeout(() => this.submitRating(worst), 350);
+    };
+  }
+
+  private async renderItemRow(
+    parent: HTMLElement, item: MultilayerItem, card: Flashcard, onRate: ((r: Rating) => void) | null,
+  ): Promise<HTMLElement> {
+    const row = parent.createDiv("remnote-ml-row remnote-ml-progressive");
+    const qEl = row.createDiv("remnote-ml-question");
+    await MarkdownRenderer.render(this.app, item.key, qEl, card.filePath, this.plugin);
+    if (!onRate && !item.answer && !item.sub) return row;
+
+    qEl.addClass("remnote-ml-clickable");
+    qEl.createSpan({ text: " ▶", cls: "remnote-ml-expand-hint" });
+    const expandArea = row.createDiv("remnote-ml-expand-area");
+    expandArea.style.display = "none";
+
+    let expanded = false;
+    qEl.onclick = async () => {
+      if (expanded) return;
+      expanded = true;
+      qEl.removeClass("remnote-ml-clickable");
+      qEl.querySelector<HTMLElement>(".remnote-ml-expand-hint")?.remove();
+      expandArea.style.display = "block";
+
+      if (item.answer) {
+        const aEl = expandArea.createDiv("remnote-ml-answer");
+        await MarkdownRenderer.render(this.app, item.answer, aEl, card.filePath, this.plugin);
+      }
+      if (item.sub) await this.renderSubLines(item.sub, expandArea.createDiv("remnote-ml-subcontainer"), card.filePath);
+      if (!onRate) return;
+
+      const btnRow = expandArea.createDiv("remnote-ml-item-rating").createDiv("remnote-ml-item-btn-row");
+      const ratingDefs: { rating: Rating; label: string }[] = [
+        { rating: "again", label: "Wieder" },
+        { rating: "hard",  label: "Schwer" },
+        { rating: "good",  label: "Gut" },
+        { rating: "easy",  label: "Einfach" },
+      ];
+      for (const { rating, label } of ratingDefs) {
+        const btn = btnRow.createEl("button", {
+          cls: `remnote-btn remnote-ml-item-btn remnote-rating-${rating}`,
+          text: label,
+        });
+        btn.onclick = () => {
+          btnRow.querySelectorAll<HTMLButtonElement>("button").forEach(b => { b.disabled = true; });
+          btn.classList.add("remnote-ml-item-btn-selected");
+          onRate(rating);
+        };
+      }
+    };
+    return row;
+  }
+
+  private async renderSubLines(sub: string, container: HTMLElement, filePath: string) {
+    const lines = sub.split("\n");
+    const hasCards = lines.some(l => {
+      const c = l.trim().replace(/^[-*+]\s+/, "");
+      return findSeparator(c, ":::") !== -1 || findSeparator(c, "::") !== -1;
+    });
+    if (hasCards) await this.renderMultilayerBack(sub, container, filePath);
+    else await MarkdownRenderer.render(this.app, dedent(lines), container, filePath, this.plugin);
   }
 
   private async renderMultilayerBack(back: string, container: HTMLElement, filePath: string) {

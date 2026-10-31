@@ -107,11 +107,11 @@ export function parseFlashcards(content: string, filePath: string): Flashcard[] 
   return cards;
 }
 
-/** Collect lines until an empty line — used by ::: cards. */
+/** Collect the back of a ::: card: it ends at an empty line or the next heading. */
 function collectUntilBlank(lines: string[], nextLine: number): { rest: string[]; consumed: number } {
   const rest: string[] = [];
   let j = nextLine;
-  while (j < lines.length && lines[j].trim() !== "") {
+  while (j < lines.length && lines[j].trim() !== "" && !/^ {0,3}#{1,6}\s/.test(lines[j])) {
     rest.push(lines[j]);
     j++;
   }
@@ -120,7 +120,7 @@ function collectUntilBlank(lines: string[], nextLine: number): { rest: string[];
 
 // Sub-bullets are usually indented under their question. Rendered as-is, a
 // leading tab turns the whole answer into a Markdown code block.
-function dedent(lines: string[]): string {
+export function dedent(lines: string[]): string {
   const clean  = lines.map((l) => l.replace(/\s+$/, ""));
   const indent = Math.min(...clean.map((l) => l.match(/^[\t ]*/)![0].length));
   return clean.map((l) => l.slice(indent)).join("\n");
@@ -151,12 +151,22 @@ export interface MultilayerItem {
   answer: string;    // level 2 — shown when the key is opened
   sub: string;       // deeper-indented lines under this item
   rateable: boolean; // false for plain lines without a separator
+  listItem: boolean; // written as a bullet or numbered list entry
 }
 
-/** Split the back of a multilayer card into its individually rated parts. */
+/** Bullets can be revealed one at a time; tables, formulas or prose must stay whole. */
+export function canRevealStepwise(items: MultilayerItem[]): boolean {
+  return items.length >= 2 && items.slice(1).every((it) => it.listItem || it.rateable);
+}
+
+/** Split the back of a multilayer or dropdown card into its top-level parts. */
 export function parseMultilayerItems(back: string): MultilayerItem[] {
   const lines = back.split("\n");
   const indentOf = (l: string) => l.match(/^[\t ]*/)![0].length;
+  const hasSeparator = (l: string) => {
+    const c = l.trim().replace(/^[-*+]\s+/, "");
+    return findSeparator(c, ":::") !== -1 || findSeparator(c, "::") !== -1;
+  };
   const items: MultilayerItem[] = [];
 
   let i = 0;
@@ -169,21 +179,28 @@ export function parseMultilayerItems(back: string): MultilayerItem[] {
     const head     = dropIdx !== -1 ? content.slice(0, dropIdx) : content;
     const tail     = dropIdx !== -1 ? content.slice(dropIdx + 3).trim() : "";
     const basicIdx = findSeparator(head, "::");
-
-    if (dropIdx === -1 && basicIdx === -1) {
-      items.push({ key: content, answer: "", sub: "", rateable: false });
-      i++;
-      continue;
-    }
+    const listItem = /^\s*(?:[-*+]|\d+[.)])\s/.test(line);
 
     const indent = indentOf(line);
     const sub: string[] = [];
     let j = i + 1;
     while (j < lines.length && lines[j].trim() && indentOf(lines[j]) > indent) { sub.push(lines[j]); j++; }
 
+    if (dropIdx === -1 && basicIdx === -1) {
+      // A plain heading above "key :: value" children keeps them as separately rated parts
+      if (sub.some(hasSeparator)) {
+        items.push({ key: content, answer: "", sub: "", rateable: false, listItem });
+        i++;
+      } else {
+        items.push({ key: content, answer: "", sub: sub.join("\n"), rateable: false, listItem });
+        i = j;
+      }
+      continue;
+    }
+
     const key    = (basicIdx !== -1 ? head.slice(0, basicIdx) : head).trim();
     const answer = [basicIdx !== -1 ? head.slice(basicIdx + 2).trim() : "", tail].filter(Boolean).join(" ");
-    items.push({ key, answer, sub: sub.join("\n"), rateable: true });
+    items.push({ key, answer, sub: sub.join("\n"), rateable: true, listItem });
     i = j;
   }
 
