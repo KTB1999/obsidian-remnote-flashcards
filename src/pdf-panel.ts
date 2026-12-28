@@ -20,12 +20,12 @@ class PdfMultiSelectModal extends Modal {
   onOpen() {
     const { contentEl } = this;
     contentEl.addClass("remnote-pdf-multiselect-modal");
-    contentEl.createEl("h3", { text: "PDFs hinzufügen", cls: "remnote-pdf-modal-title" });
+    contentEl.createEl("h3", { text: "Add PDFs", cls: "remnote-pdf-modal-title" });
 
     const searchInput = contentEl.createEl("input", {
       type: "text",
       cls:  "remnote-pdf-modal-search",
-      placeholder: "Vault-PDFs suchen…",
+      placeholder: "Search vault PDFs…",
     });
 
     const allPdfs = this.app.vault.getFiles().filter(f => f.extension === "pdf");
@@ -37,7 +37,7 @@ class PdfMultiSelectModal extends Modal {
       const filtered = q ? allPdfs.filter(f => f.path.toLowerCase().includes(q)) : allPdfs;
 
       if (filtered.length === 0) {
-        listEl.createEl("p", { text: "Keine PDFs im Vault gefunden.", cls: "remnote-pdf-modal-empty" });
+        listEl.createEl("p", { text: "No PDFs found in the vault.", cls: "remnote-pdf-modal-empty" });
         return;
       }
 
@@ -69,7 +69,7 @@ class PdfMultiSelectModal extends Modal {
 
     const uploadSection = contentEl.createDiv("remnote-pdf-modal-upload");
     const uploadBtn = uploadSection.createEl("button", {
-      text: "📁 Vom Gerät hochladen",
+      text: "📁 Upload from device",
       cls:  "remnote-btn",
     });
     const uploadLabel = uploadSection.createEl("span", {
@@ -85,14 +85,14 @@ class PdfMultiSelectModal extends Modal {
       input.onchange = () => {
         if (!input.files) return;
         for (let i = 0; i < input.files.length; i++) this.pendingDeviceFiles.push(input.files[i]);
-        uploadLabel.textContent = this.pendingDeviceFiles.length + " Datei(en) ausgewählt";
+        uploadLabel.textContent = this.pendingDeviceFiles.length + " file(s) selected";
       };
       input.click();
     };
 
     const btnRow     = contentEl.createDiv("remnote-pdf-modal-actions");
-    const confirmBtn = btnRow.createEl("button", { text: "Hinzufügen", cls: "remnote-btn remnote-btn-cta" });
-    const cancelBtn  = btnRow.createEl("button", { text: "Abbrechen",  cls: "remnote-btn" });
+    const confirmBtn = btnRow.createEl("button", { text: "Add", cls: "remnote-btn remnote-btn-cta" });
+    const cancelBtn  = btnRow.createEl("button", { text: "Cancel",  cls: "remnote-btn" });
 
     confirmBtn.onclick = () => {
       const chosen = allPdfs.filter(f => this.selected.has(f.path));
@@ -281,22 +281,22 @@ export class PdfPanelView extends ItemView {
 
     const btnRow = toolbar.createDiv("remnote-pdf-btn-row");
 
-    const addBtn = btnRow.createEl("button", { cls: "remnote-pdf-btn", title: "PDF aus Vault hinzufügen" });
+    const addBtn = btnRow.createEl("button", { cls: "remnote-pdf-btn", title: "Add PDF from vault" });
     addBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> PDF';
     addBtn.onclick = () => this.addPdfFromVault();
 
-    const delBtn = btnRow.createEl("button", { cls: "remnote-pdf-btn remnote-pdf-btn-danger", title: "Dieses PDF entfernen" });
+    const delBtn = btnRow.createEl("button", { cls: "remnote-pdf-btn remnote-pdf-btn-danger", title: "Remove this PDF" });
     delBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>';
     delBtn.onclick = () => this.removeActivePdf();
 
     // ── Nav bar ───────────────────────────────────────────────────────────
     const navBar = contentEl.createDiv("remnote-pdf-nav");
 
-    const prevBtn = navBar.createEl("button", { cls: "remnote-pdf-nav-btn", title: "Vorherige Seite (Alt+←)" });
+    const prevBtn = navBar.createEl("button", { cls: "remnote-pdf-nav-btn", title: "Previous page (Alt+←)" });
     prevBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>';
     prevBtn.onclick = () => this.gotoPage(this.currentPage - 1);
 
-    navBar.createEl("span", { text: "Seite", cls: "remnote-pdf-page-label" });
+    navBar.createEl("span", { text: "Page", cls: "remnote-pdf-page-label" });
 
     this.pageInput = navBar.createEl("input", { type: "number", cls: "remnote-pdf-page-input", value: "1" });
     this.pageInput.min = "1";
@@ -306,7 +306,7 @@ export class PdfPanelView extends ItemView {
     };
     this.pageInput.onkeydown = (e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); };
 
-    const nextBtn = navBar.createEl("button", { cls: "remnote-pdf-nav-btn", title: "Nächste Seite (Alt+→)" });
+    const nextBtn = navBar.createEl("button", { cls: "remnote-pdf-nav-btn", title: "Next page (Alt+→)" });
     nextBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>';
     nextBtn.onclick = () => this.gotoPage(this.currentPage + 1);
 
@@ -316,13 +316,13 @@ export class PdfPanelView extends ItemView {
     // "Zitat" button — wraps clipboard text as [[pdf#page=N|text]] (Alt+Q)
     const quoteBtn = navBar.createEl("button", {
       cls:   "remnote-pdf-btn remnote-pdf-btn-quote",
-      title: "Markierten PDF-Text als versteckten Seitenlink kopieren (Alt+Q)\n1. Text im PDF markieren → Ctrl+C\n2. Diesen Button klicken\n3. In Notiz einfügen → [[datei.pdf#Seite=N|Text]]",
+      title: "Copy selected PDF text as a hidden page link (Alt+Q)\n1. Select text in the PDF → Ctrl+C\n2. Click this button\n3. Paste into your note → [[file.pdf#page=N|text]]",
     });
-    quoteBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg> Zitat';
+    quoteBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg> Quote';
     quoteBtn.onclick = () => this.copySelectionWithRef();
 
-    const linkBtn = navBar.createEl("button", { cls: "remnote-pdf-btn remnote-pdf-btn-link", title: "[[pdf#page=N|*]] an Cursor einfügen (leerer Anker)" });
-    linkBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg> Seite';
+    const linkBtn = navBar.createEl("button", { cls: "remnote-pdf-btn remnote-pdf-btn-link", title: "Insert [[pdf#page=N|*]] at the cursor (empty anchor)" });
+    linkBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg> Page';
     linkBtn.onclick = () => this.insertPageRef();
 
     // Alt+Arrow shortcuts
@@ -343,8 +343,8 @@ export class PdfPanelView extends ItemView {
     this.dropOverlay  = mainArea.createDiv("remnote-pdf-drop-overlay");
     this.dropOverlay.innerHTML =
       '<div class="remnote-pdf-drop-icon">📥</div>' +
-      '<div class="remnote-pdf-drop-title">PDF hier ablegen</div>' +
-      '<div class="remnote-pdf-drop-sub">Wird in Vault importiert und verknüpft</div>';
+      '<div class="remnote-pdf-drop-title">Drop PDF here</div>' +
+      '<div class="remnote-pdf-drop-sub">Will be imported into the vault and linked</div>';
 
     if (!Platform.isMobile) this.attachDragDrop(mainArea);
     this.refreshTabs();
@@ -358,7 +358,7 @@ export class PdfPanelView extends ItemView {
 
     if (this.pdfPaths.length === 0) {
       this.tabBar.createEl("span", {
-        text: this.notePath ? "Kein PDF — PDF reinziehen oder + klicken" : "Keine Notiz geöffnet",
+        text: this.notePath ? "No PDF — drag one in or click +" : "No note open",
         cls:  "remnote-pdf-no-pdf",
       });
       return;
@@ -377,7 +377,7 @@ export class PdfPanelView extends ItemView {
       if (hasLeft) {
         const lb = wrapper.createEl("button", {
           cls:   "remnote-pdf-sort-btn remnote-pdf-sort-left",
-          title: "Nach links verschieben",
+          title: "Move left",
         });
         lb.textContent = "◄";
         lb.onclick = (e) => { e.stopPropagation(); this.movePdf(i, i - 1); };
@@ -403,7 +403,7 @@ export class PdfPanelView extends ItemView {
       if (hasRight) {
         const rb = wrapper.createEl("button", {
           cls:   "remnote-pdf-sort-btn remnote-pdf-sort-right",
-          title: "Nach rechts verschieben",
+          title: "Move right",
         });
         rb.textContent = "►";
         rb.onclick = (e) => { e.stopPropagation(); this.movePdf(i, i + 1); };
@@ -441,13 +441,13 @@ export class PdfPanelView extends ItemView {
       if (this.pdfNameEl) this.pdfNameEl.textContent = "";
       this.statusEl.innerHTML = this.notePath
         ? '<div class="remnote-pdf-status-icon">📄</div>' +
-          '<div class="remnote-pdf-status-text">Kein PDF verknüpft</div>' +
+          '<div class="remnote-pdf-status-text">No PDF linked</div>' +
           (Platform.isMobile
-            ? '<div class="remnote-pdf-status-sub">„+ PDF” antippen um ein PDF aus dem Vault hinzuzufügen</div>'
-            : '<div class="remnote-pdf-status-sub">PDF aus Windows Explorer hier reinziehen<br>oder „+ PDF” für ein PDF aus dem Vault</div>')
+            ? '<div class="remnote-pdf-status-sub">Tap “+ PDF” to add a PDF from your vault</div>'
+            : '<div class="remnote-pdf-status-sub">Drag a PDF here from Windows Explorer<br>or use “+ PDF” to pick one from your vault</div>')
         : '<div class="remnote-pdf-status-icon">📝</div>' +
-          '<div class="remnote-pdf-status-text">Keine Notiz geöffnet</div>' +
-          '<div class="remnote-pdf-status-sub">Öffne eine Notiz um ihre PDFs anzuzeigen</div>';
+          '<div class="remnote-pdf-status-text">No note open</div>' +
+          '<div class="remnote-pdf-status-sub">Open a note to see its PDFs</div>';
       return;
     }
 
@@ -465,14 +465,14 @@ export class PdfPanelView extends ItemView {
         return;
       }
       this.renderRetry = 0;
-      new Notice("PDF nicht im Vault gefunden: " + storedPath, 5000);
+      new Notice("PDF not found in the vault: " + storedPath, 5000);
       this.pdfContainer.style.display = "none";
       this.statusEl.style.display     = "flex";
       this.statusEl.innerHTML =
         '<div class="remnote-pdf-status-icon">⚠️</div>' +
-        '<div class="remnote-pdf-status-text">PDF nicht gefunden</div>' +
+        '<div class="remnote-pdf-status-text">PDF not found</div>' +
         '<div class="remnote-pdf-status-sub">' + storedPath +
-        (Platform.isMobile ? '<br><br>Noch nicht synchronisiert?<br>Remotely Save → Sync Now' : '') +
+        (Platform.isMobile ? '<br><br>Not synced yet?<br>Remotely Save → Sync Now' : '') +
         '</div>';
       return;
     }
@@ -532,30 +532,30 @@ export class PdfPanelView extends ItemView {
 
   // ── Insert [[pdf#page=N|*]] into active note ──────────────────────────────
   insertPageRef() {
-    if (this.pdfPaths.length === 0) { new Notice("Kein PDF aktiv."); return; }
+    if (this.pdfPaths.length === 0) { new Notice("No active PDF."); return; }
     const pdfName = this.pdfPaths[this.activeIdx].split("/").pop() ?? "";
     const ref     = "[[" + pdfName + "#page=" + this.currentPage + "|*]]";
 
     const view = this.app.workspace.getActiveViewOfType(MarkdownView);
     if (view?.editor) {
       view.editor.replaceRange(ref, view.editor.getCursor());
-      new Notice("✓ Referenz eingefügt: " + ref, 2000);
+      new Notice("✓ Reference inserted: " + ref, 2000);
     } else {
       navigator.clipboard.writeText(ref)
-        .then(() => new Notice("Referenz kopiert: " + ref, 3000));
+        .then(() => new Notice("Reference copied: " + ref, 3000));
     }
   }
 
   // ── Copy selected PDF text as [[pdf#page=N|text]] (Alt+Q) ────────────────
   async copySelectionWithRef() {
-    if (this.pdfPaths.length === 0) { new Notice("Kein PDF aktiv."); return; }
+    if (this.pdfPaths.length === 0) { new Notice("No active PDF."); return; }
 
     let selectedText = "";
     try {
       selectedText = (await navigator.clipboard.readText()).trim();
     } catch {
       new Notice(
-        "Clipboard-Zugriff verweigert.\nMarkiere Text im PDF → Ctrl+C → dann diesen Button klicken.",
+        "Clipboard access denied.\nSelect text in the PDF → Ctrl+C → then click this button.",
         5000
       );
       return;
@@ -563,7 +563,7 @@ export class PdfPanelView extends ItemView {
 
     if (!selectedText) {
       new Notice(
-        "Zwischenablage ist leer.\nMarkiere zuerst Text im PDF und drücke Ctrl+C.",
+        "The clipboard is empty.\nSelect text in the PDF first and press Ctrl+C.",
         4000
       );
       return;
@@ -574,9 +574,9 @@ export class PdfPanelView extends ItemView {
 
     try {
       await navigator.clipboard.writeText(ref);
-      new Notice("✓ Zitat kopiert (Seite " + this.currentPage + ") — jetzt in Notiz einfügen", 3000);
+      new Notice("✓ Quote copied (page " + this.currentPage + ") — now paste it into your note", 3000);
     } catch {
-      new Notice("Clipboard-Schreibzugriff verweigert.", 3000);
+      new Notice("Clipboard write access denied.", 3000);
     }
   }
 
@@ -641,7 +641,7 @@ export class PdfPanelView extends ItemView {
 
   // ── Import PDF dropped from OS ────────────────────────────────────────────
   private async importDroppedPdf(file: File) {
-    if (!this.notePath) { new Notice("Keine Notiz geöffnet."); return; }
+    if (!this.notePath) { new Notice("No note open."); return; }
 
     const fileName     = file.name;
     const folder       = (this.plugin.pluginData.settings.pdfAttachmentFolder || "Attachments/PDFs").replace(/\/$/, "");
@@ -652,20 +652,20 @@ export class PdfPanelView extends ItemView {
     if (vaultBase && electronPath.startsWith(vaultBase)) {
       const rel = electronPath.slice(vaultBase.length).replace(/^\//, "");
       await this.linkPdf(rel);
-      new Notice('"' + fileName + '" ist bereits im Vault — verknüpft', 2000);
+      new Notice('"' + fileName + '" is already in the vault — linked', 2000);
       return;
     }
 
     if (await this.app.vault.adapter.exists(destPath)) {
       await this.linkPdf(destPath);
-      new Notice('"' + fileName + '" existiert bereits im Vault — verknüpft', 2000);
+      new Notice('"' + fileName + '" already exists in the vault — linked', 2000);
       return;
     }
 
     if (!await this.app.vault.adapter.exists(folder))
       await this.app.vault.createFolder(folder);
 
-    const notice = new Notice('Importiere "' + fileName + '"…', 0);
+    const notice = new Notice('Importing "' + fileName + '"…', 0);
     try {
       await this.app.vault.adapter.writeBinary(destPath, await file.arrayBuffer());
       notice.hide();
@@ -674,7 +674,7 @@ export class PdfPanelView extends ItemView {
       new Notice('✓ "' + fileName + '" → ' + destPath, 4000);
     } catch (err: any) {
       notice.hide();
-      new Notice("Import fehlgeschlagen: " + (err.message ?? err), 5000);
+      new Notice("Import failed: " + (err.message ?? err), 5000);
     }
   }
 
@@ -694,7 +694,7 @@ export class PdfPanelView extends ItemView {
 
   // ── Manage linked PDFs ────────────────────────────────────────────────────
   private addPdfFromVault() {
-    if (!this.notePath) { new Notice("Keine Notiz geöffnet."); return; }
+    if (!this.notePath) { new Notice("No note open."); return; }
     new PdfMultiSelectModal(this.app, async (vaultFiles, deviceFiles) => {
       for (const f of vaultFiles)  await this.linkPdf(f.path);
       for (const f of deviceFiles) await this.importDroppedPdf(f);
@@ -709,7 +709,7 @@ export class PdfPanelView extends ItemView {
     this.activeIdx   = Math.max(0, this.activeIdx - 1);
     this.currentPage = 1;
     this.refreshTabs(); this.renderPdf();
-    new Notice('"' + removed + '" entfernt', 2000);
+    new Notice('"' + removed + '" removed', 2000);
   }
 
   private isVisible(): boolean { return this.leaf.view === this; }

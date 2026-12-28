@@ -35,49 +35,49 @@ export default class RemNoteFlashcardsPlugin extends Plugin {
     this.ribbonBadgeEl = ribbonIcon.createSpan("remnote-ribbon-badge");
 
     // Ribbon icon — PDF panel
-    this.addRibbonIcon("file-text", "PDF Panel öffnen", () => this.openPdfPanel());
+    this.addRibbonIcon("file-text", "Open PDF panel", () => this.openPdfPanel());
 
     // ── Commands ──────────────────────────────────────────────
     this.addCommand({
       id: "open-session-picker",
-      name: "Lernsitzung starten",
+      name: "Start study session",
       callback: () => this.openSessionPicker(),
     });
 
     this.addCommand({
       id: "review-current-note",
-      name: "Aktive Notiz lernen",
+      name: "Study active note",
       callback: () => this.reviewCurrentNote(),
     });
 
     this.addCommand({
       id: "show-stats",
-      name: "Statistiken anzeigen",
+      name: "Show statistics",
       callback: () => this.showStats(),
     });
 
     this.addCommand({
       id: "browse-cards",
-      name: "Karteikarten durchsuchen",
+      name: "Browse flashcards",
       callback: () => this.browseCards(),
     });
 
     this.addCommand({
       id: "open-pdf-panel",
-      name: "PDF Panel öffnen",
+      name: "Open PDF panel",
       callback: () => this.openPdfPanel(),
     });
 
     this.addCommand({
       id: "pdf-insert-page-ref",
-      name: "PDF: Seitenreferenz in Notiz einfügen",
+      name: "PDF: Insert page reference into note",
       callback: () => this.pdfInsertRef(),
     });
 
     // AI autofill: generates answer for "Frage :: " on the current line
     this.addCommand({
       id: "ai-autofill-card",
-      name: "AI: Antwort für Karte auf dieser Zeile generieren",
+      name: "AI: Generate answer for the card on this line",
       editorCallback: async (editor: Editor) => {
         await this.aiAutofillCard(editor);
       },
@@ -107,7 +107,7 @@ export default class RemNoteFlashcardsPlugin extends Plugin {
             (f) => f.name === pdfRef || f.path === pdfRef || f.basename === pdfRef
           );
           if (!pdfFile) {
-            new Notice(`PDF nicht gefunden: ${pdfRef}`);
+            new Notice(`PDF not found: ${pdfRef}`);
             return;
           }
 
@@ -186,7 +186,7 @@ export default class RemNoteFlashcardsPlugin extends Plugin {
       if (s.examDate && this.pluginData.settings.examGroups.length === 0) {
         this.pluginData.settings.examGroups = [{
           id: "migrated",
-          name: "Prüfung",
+          name: "Exam",
           examDate: s.examDate,
           paths: [],
         }];
@@ -301,11 +301,11 @@ export default class RemNoteFlashcardsPlugin extends Plugin {
           const days = Math.max(0, Math.round(
             (new Date(next.examDate).getTime() - Date.now()) / 86400000
           ));
-          urgentMsg = ` — ${next.name} in ${days} Tagen`;
+          urgentMsg = ` — ${next.name} in ${days} days`;
         }
       }
       new Notice(
-        `📚 RemNote Flashcards: ${due} Karten heute fällig${urgentMsg}.\nKlicke auf das Karten-Icon in der Sidebar.`,
+        `📚 RemNote Flashcards: ${due} cards due today${urgentMsg}.\nClick the cards icon in the sidebar.`,
         8000
       );
     }
@@ -322,13 +322,13 @@ export default class RemNoteFlashcardsPlugin extends Plugin {
   async reviewCurrentNote() {
     const activeFile = this.app.workspace.getActiveFile();
     if (!activeFile) {
-      new Notice("Keine aktive Notiz geöffnet.");
+      new Notice("No active note open.");
       return;
     }
     await this.scanFile(activeFile);
     const cards = this.allCards.filter((c) => c.filePath === activeFile.path);
     if (cards.length === 0) {
-      new Notice("Keine Karteikarten in dieser Notiz.\nVerwende :: oder ::: zum Erstellen.");
+      new Notice("No flashcards in this note.\nUse :: or ::: to create some.");
       return;
     }
     new ReviewModal(this.app, this, cards, this.pluginData).open();
@@ -345,17 +345,17 @@ export default class RemNoteFlashcardsPlugin extends Plugin {
           this.allCards.filter((c) => cardBelongsToGroup(c, g)),
           this.pluginData
         );
-        groupLines += `\n  ${g.name}: ${due} fällig / ${total} gesamt`;
+        groupLines += `\n  ${g.name}: ${due} due / ${total} total`;
       }
     }
 
     new Notice(
       `📊 RemNote Flashcards\n\n` +
-      `Gesamt: ${stats.total} Karten\n` +
-      `✅ Gelernt: ${stats.learned}\n` +
-      `🔴 Fällig: ${stats.due}\n` +
-      `🆕 Neu: ${stats.unseen}` +
-      (groupLines ? `\n\nNach Prüfung:${groupLines}` : ""),
+      `Total: ${stats.total} cards\n` +
+      `✅ Learned: ${stats.learned}\n` +
+      `🔴 Due: ${stats.due}\n` +
+      `🆕 New: ${stats.unseen}` +
+      (groupLines ? `\n\nBy exam:${groupLines}` : ""),
       12000
     );
   }
@@ -382,7 +382,7 @@ export default class RemNoteFlashcardsPlugin extends Plugin {
     // Delegate to the open panel view if it exists
     const leaves = this.app.workspace.getLeavesOfType(PDF_PANEL_VIEW_TYPE);
     if (leaves.length === 0) {
-      new Notice("PDF Panel ist nicht geöffnet. Öffne es zuerst mit 'PDF Panel öffnen'.");
+      new Notice("The PDF panel is not open. Open it first with 'Open PDF panel'.");
       return;
     }
     const view = leaves[0].view as PdfPanelView;
@@ -392,7 +392,7 @@ export default class RemNoteFlashcardsPlugin extends Plugin {
   // ── AI Autofill (while writing) ────────────────────────────
   async aiAutofillCard(editor: Editor) {
     if (!this.pluginData.settings.aiEnabled) {
-      new Notice("AI ist nicht aktiviert. Bitte in Einstellungen → AI aktivieren.");
+      new Notice("AI is not enabled. Please enable it in Settings → AI.");
       return;
     }
 
@@ -408,7 +408,7 @@ export default class RemNoteFlashcardsPlugin extends Plugin {
     if (tripleIdx !== -1) {
       const after = lineText.slice(tripleIdx + 3).trim();
       if (after !== "") {
-        new Notice("Diese Zeile hat bereits eine Antwort.");
+        new Notice("This line already has an answer.");
         return;
       }
       front = lineText.slice(0, tripleIdx).trim();
@@ -419,7 +419,7 @@ export default class RemNoteFlashcardsPlugin extends Plugin {
       if (basicIdx !== -1) {
         const after = lineText.slice(basicIdx + 2).trim();
         if (after !== "") {
-          new Notice("Diese Zeile hat bereits eine Antwort.");
+          new Notice("This line already has an answer.");
           return;
         }
         front = lineText.slice(0, basicIdx).trim();
@@ -428,16 +428,16 @@ export default class RemNoteFlashcardsPlugin extends Plugin {
     }
 
     if (!front) {
-      new Notice("Kein :: oder ::: auf dieser Zeile gefunden.\nBeispiel: Frage :: ");
+      new Notice("No :: or ::: found on this line.\nExample: Question :: ");
       return;
     }
 
-    const notice = new Notice("✦ AI generiert Antwort...", 0);
+    const notice = new Notice("✦ AI is generating an answer...", 0);
     try {
       const answer = await aiGenerateAnswer(front, "", this.pluginData.settings);
       notice.hide();
       if (!answer) {
-        new Notice("AI hat keine Antwort zurückgegeben.");
+        new Notice("The AI returned no answer.");
         return;
       }
       // Insert answer after the separator (with a space)
@@ -446,10 +446,10 @@ export default class RemNoteFlashcardsPlugin extends Plugin {
         { line: cursor.line, ch: insertPos },
         { line: cursor.line, ch: insertPos }
       );
-      new Notice("✓ Antwort eingefügt", 2000);
+      new Notice("✓ Answer inserted", 2000);
     } catch (e) {
       notice.hide();
-      new Notice("AI Fehler: " + e.message);
+      new Notice("AI error: " + e.message);
     }
   }
 }

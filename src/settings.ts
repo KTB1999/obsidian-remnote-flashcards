@@ -18,17 +18,17 @@ class ExamGroupModal extends Modal {
   onOpen() {
     const { contentEl } = this;
     contentEl.addClass("remnote-group-modal");
-    contentEl.createEl("h3", { text: "Prüfungsgruppe bearbeiten" });
+    contentEl.createEl("h3", { text: "Edit exam group" });
 
     new Setting(contentEl)
       .setName("Name")
-      .setDesc("z.B. 'Obstbau Klausur'")
+      .setDesc("z.B. 'Fruit Growing exam'")
       .addText((t) =>
         t.setValue(this.group.name).onChange((v) => (this.group.name = v))
       );
 
     new Setting(contentEl)
-      .setName("Prüfungsdatum")
+      .setName("Exam date")
       .setDesc("Format: YYYY-MM-DD")
       .addText((t) =>
         t
@@ -38,11 +38,11 @@ class ExamGroupModal extends Modal {
       );
 
     new Setting(contentEl)
-      .setName("Verknüpfte Pfade")
+      .setName("Linked paths")
       .setDesc(
-        "Eine Notiz oder ein Ordner pro Zeile.\n" +
-        "Ordner: 'Sources/VL Notizen/Agrarwissenschaften/'\n" +
-        "Notiz: 'Sources/VL Notizen/Agrarwissenschaften/Obstbau SS2026.md'"
+        "One note or folder per line.\n" +
+        "Folder: 'Sources/Lecture Notes/Agriculture/'\n" +
+        "Note: 'Sources/Lecture Notes/Agriculture/Fruit Growing.md'"
       )
       .addTextArea((ta) => {
         ta.setValue(this.group.paths.join("\n"));
@@ -58,11 +58,11 @@ class ExamGroupModal extends Modal {
 
     new Setting(contentEl).addButton((btn) =>
       btn
-        .setButtonText("Speichern")
+        .setButtonText("Save")
         .setCta()
         .onClick(() => {
           if (!this.group.name) {
-            new Notice("Bitte einen Namen eingeben.");
+            new Notice("Please enter a name.");
             return;
           }
           this.onSave(this.group);
@@ -88,55 +88,55 @@ export class RemNoteSettingsTab extends PluginSettingTab {
   display(): void {
     const { containerEl } = this;
     containerEl.empty();
-    containerEl.createEl("h2", { text: "RemNote Flashcards — Einstellungen" });
+    containerEl.createEl("h2", { text: "RemNote Flashcards — Settings" });
 
     // ===== UPDATE =====
     containerEl.createEl("h3", { text: "Plugin-Update" });
 
     const currentVersion = this.plugin.manifest.version;
     const updateSetting  = new Setting(containerEl)
-      .setName(`Aktuelle Version: v${currentVersion}`)
-      .setDesc("Prüft GitHub auf neue Releases und installiert sie direkt.");
+      .setName(`Current version: v${currentVersion}`)
+      .setDesc("Checks GitHub for new releases and installs them directly.");
 
     let checkBtn: ButtonComponent;
     updateSetting.addButton((btn) => {
       checkBtn = btn;
-      btn.setButtonText("Auf Updates prüfen").onClick(async () => {
-        btn.setButtonText("Prüfe…").setDisabled(true);
+      btn.setButtonText("Check for updates").onClick(async () => {
+        btn.setButtonText("Checking…").setDisabled(true);
         try {
           const result = await checkForUpdate(currentVersion);
           if (!result.hasUpdate) {
-            btn.setButtonText(`✓ Aktuell (v${currentVersion})`).setDisabled(false);
-            new Notice("Kein Update verfügbar — du hast die neueste Version.", 4000);
+            btn.setButtonText(`✓ Up to date (v${currentVersion})`).setDisabled(false);
+            new Notice("No update available — you have the latest version.", 4000);
             return;
           }
           // New version found — swap button to install
-          btn.setButtonText(`⬇ v${result.latestVersion} installieren`).setDisabled(false);
+          btn.setButtonText(`⬇ v${result.latestVersion} install`).setDisabled(false);
           btn.setCta();
           updateSetting.setDesc(
-            `Neue Version v${result.latestVersion} verfügbar! ` +
-            `Klick auf den Button um zu installieren — Obsidian lädt das Plugin danach neu.`
+            `New version v${result.latestVersion} available! ` +
+            `Click the button to install — Obsidian then reloads the plugin.`
           );
           btn.onClick(async () => {
-            btn.setButtonText("Installiere…").setDisabled(true);
+            btn.setButtonText("Installing…").setDisabled(true);
             try {
               await downloadAndInstall(this.plugin, result.assets);
-              new Notice(`✓ v${result.latestVersion} installiert — Plugin wird neu geladen…`, 3000);
+              new Notice(`✓ v${result.latestVersion} installed — reloading plugin…`, 3000);
               setTimeout(() => reloadPlugin(this.plugin), 1000);
             } catch (e: any) {
-              new Notice("✗ Update fehlgeschlagen: " + e.message, 8000);
-              btn.setButtonText(`⬇ v${result.latestVersion} installieren`).setDisabled(false);
+              new Notice("✗ Update failed: " + e.message, 8000);
+              btn.setButtonText(`⬇ v${result.latestVersion} install`).setDisabled(false);
             }
           });
         } catch (e: any) {
-          new Notice("✗ Verbindungsfehler: " + e.message, 8000);
-          btn.setButtonText("Auf Updates prüfen").setDisabled(false);
+          new Notice("✗ Connection error: " + e.message, 8000);
+          btn.setButtonText("Check for updates").setDisabled(false);
         }
       });
     });
 
     // ===== PRÜFUNGSPLANUNG =====
-    containerEl.createEl("h3", { text: "Prüfungen" });
+    containerEl.createEl("h3", { text: "Exams" });
 
     const groups = this.plugin.pluginData.settings.examGroups;
 
@@ -145,10 +145,10 @@ export class RemNoteSettingsTab extends PluginSettingTab {
     this.renderGroupList(groupsContainer);
 
     new Setting(containerEl)
-      .setName("Neue Prüfung hinzufügen")
-      .setDesc("Erstelle eine Prüfungsgruppe und verknüpfe sie mit Notizen oder Ordnern.")
+      .setName("Add new exam")
+      .setDesc("Create an exam group and link it to notes or folders.")
       .addButton((btn) =>
-        btn.setButtonText("+ Hinzufügen").onClick(() => {
+        btn.setButtonText("+ Add").onClick(() => {
           const newGroup: ExamGroup = {
             id: Date.now().toString(),
             name: "",
@@ -164,8 +164,8 @@ export class RemNoteSettingsTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName("Neue Karten pro Tag (Fallback)")
-      .setDesc("Wird verwendet, wenn kein Prüfungsdatum für eine Karte gesetzt ist.")
+      .setName("New cards per day (fallback)")
+      .setDesc("Used when a card has no exam date.")
       .addSlider((slider) =>
         slider
           .setLimits(5, 100, 5)
@@ -178,8 +178,8 @@ export class RemNoteSettingsTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName("Tägliche Erinnerung")
-      .setDesc("Zeigt beim Start eine Benachrichtigung, wenn Karten fällig sind.")
+      .setName("Daily reminder")
+      .setDesc("Shows a notification on startup when cards are due.")
       .addToggle((toggle) =>
         toggle
           .setValue(this.plugin.pluginData.settings.dailyReminderEnabled)
@@ -190,17 +190,17 @@ export class RemNoteSettingsTab extends PluginSettingTab {
       );
 
     // ===== SCAN-ORDNER =====
-    containerEl.createEl("h3", { text: "Scan-Ordner" });
+    containerEl.createEl("h3", { text: "Scan folders" });
 
     new Setting(containerEl)
-      .setName("Ordner für Karteikarten")
+      .setName("Flashcard folders")
       .setDesc(
-        "Nur diese Ordner werden nach :: und ::: Karten abgesucht. " +
-        "Ein Ordner pro Zeile. Leer lassen = ganzer Vault.\n" +
-        "Beispiel: Sources"
+        "Only these folders are scanned for :: and ::: cards. " +
+        "One folder per line. Leave empty = whole vault.\n" +
+        "Example: Sources"
       )
       .addTextArea((ta) => {
-        ta.setPlaceholder("Sources\nSources/VL Notizen");
+        ta.setPlaceholder("Sources\nSources/Lecture Notes");
         ta.setValue(this.plugin.pluginData.settings.scanFolders.join("\n"));
         ta.inputEl.rows = 4;
         ta.inputEl.style.width = "100%";
@@ -219,10 +219,10 @@ export class RemNoteSettingsTab extends PluginSettingTab {
     containerEl.createEl("h3", { text: "PDF Panel" });
 
     new Setting(containerEl)
-      .setName("Zielordner für importierte PDFs")
+      .setName("Target folder for imported PDFs")
       .setDesc(
-        "PDFs die per Drag & Drop importiert werden, landen hier im Vault.\n" +
-        "Falls dein Vault synchronisiert wird (OneDrive, iCloud, Obsidian Sync), landen importierte PDFs automatisch auf allen Geräten."
+        "PDFs imported via drag & drop are saved here in the vault.\n" +
+        "If your vault is synced (OneDrive, iCloud, Obsidian Sync), imported PDFs reach all devices automatically."
       )
       .addText((text) =>
         text
@@ -235,11 +235,11 @@ export class RemNoteSettingsTab extends PluginSettingTab {
       );
 
     // ===== KARTEN-SYNTAX =====
-    containerEl.createEl("h3", { text: "Karten-Syntax" });
+    containerEl.createEl("h3", { text: "Card syntax" });
 
     new Setting(containerEl)
-      .setName("Basic-Karte Trennzeichen")
-      .setDesc("Standard: ::  →  Frage :: Antwort")
+      .setName("Basic card separator")
+      .setDesc("Default: ::  →  Question :: Answer")
       .addText((text) =>
         text
           .setValue(this.plugin.pluginData.settings.cardSyntaxBasic)
@@ -250,8 +250,8 @@ export class RemNoteSettingsTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName("Dropdown-Karte Trennzeichen")
-      .setDesc("Standard: :::  →  Begriff ::: Definition")
+      .setName("Dropdown card separator")
+      .setDesc("Default: :::  →  Term ::: Definition")
       .addText((text) =>
         text
           .setValue(this.plugin.pluginData.settings.cardSyntaxDropdown)
@@ -265,11 +265,11 @@ export class RemNoteSettingsTab extends PluginSettingTab {
     containerEl.createEl("h3", { text: "AI" });
 
     new Setting(containerEl)
-      .setName("AI aktivieren")
+      .setName("Enable AI")
       .setDesc(
-        "Aktiviert zwei Funktionen:\n" +
-        "1. Command 'AI Antwort generieren' beim Schreiben (Strg+P)\n" +
-        "2. '✦ Erklären'-Button nach dem Umdrehen einer Karte"
+        "Enables two features:\n" +
+        "1. Command 'AI: Generate answer' while writing (Ctrl+P)\n" +
+        "2. '✦ Explain' button after flipping a card"
       )
       .addToggle((toggle) =>
         toggle
@@ -282,7 +282,7 @@ export class RemNoteSettingsTab extends PluginSettingTab {
 
     // ── Provider presets ──────────────────────────────────────────────────
     const presets: Record<string, { url: string; model: string; keyHint: string }> = {
-      "🖥️ Ollama (lokal)": {
+      "🖥️ Ollama (local)": {
         url:     "http://localhost:11434/v1",
         model:   "llama3.2",
         keyHint: "ollama",
@@ -290,7 +290,7 @@ export class RemNoteSettingsTab extends PluginSettingTab {
       "⚡ NVIDIA NIM": {
         url:     "https://integrate.api.nvidia.com/v1",
         model:   "meta/llama-3.1-8b-instruct",
-        keyHint: "nvapi-… (kostenlos auf build.nvidia.com)",
+        keyHint: "nvapi-… (free at build.nvidia.com)",
       },
       "☁️ OpenAI": {
         url:     "https://api.openai.com/v1",
@@ -300,7 +300,7 @@ export class RemNoteSettingsTab extends PluginSettingTab {
       "🔀 OpenRouter": {
         url:     "https://openrouter.ai/api/v1",
         model:   "meta-llama/llama-3.1-8b-instruct:free",
-        keyHint: "sk-or-… (openrouter.ai — hat kostenlose Modelle)",
+        keyHint: "sk-or-… (openrouter.ai — has free models)",
       },
     };
 
@@ -311,7 +311,7 @@ export class RemNoteSettingsTab extends PluginSettingTab {
 
     const presetSetting = new Setting(containerEl)
       .setName("Provider Preset")
-      .setDesc("Schnellauswahl — füllt URL und Modell aus. API Key separat eintragen.");
+      .setDesc("Quick select — fills in URL and model. Enter the API key separately.");
 
     for (const [label, preset] of Object.entries(presets)) {
       presetSetting.addButton((btn) =>
@@ -321,8 +321,8 @@ export class RemNoteSettingsTab extends PluginSettingTab {
           await this.plugin.savePluginData();
           if (urlInputRef)   urlInputRef.value   = preset.url;
           if (modelInputRef) modelInputRef.value = preset.model;
-          if (keyHintEl)     keyHintEl.textContent = `Key-Format: ${preset.keyHint}`;
-          new Notice(`✓ ${label} geladen`, 2000);
+          if (keyHintEl)     keyHintEl.textContent = `Key format: ${preset.keyHint}`;
+          new Notice(`✓ ${label} loaded`, 2000);
         })
       );
     }
@@ -330,7 +330,7 @@ export class RemNoteSettingsTab extends PluginSettingTab {
     // ── Manual fields ─────────────────────────────────────────────────────
     new Setting(containerEl)
       .setName("Base URL")
-      .setDesc("OpenAI-kompatibler API-Endpunkt.")
+      .setDesc("OpenAI-compatible API endpoint.")
       .addText((text) => {
         urlInputRef = text.inputEl;
         text
@@ -343,12 +343,12 @@ export class RemNoteSettingsTab extends PluginSettingTab {
 
     const keySetting = new Setting(containerEl)
       .setName("API Key")
-      .setDesc("Für Ollama: 'ollama'. Für Cloud-Provider: dein persönlicher Key.");
+      .setDesc("For Ollama: 'ollama'. For cloud providers: your personal key.");
     keyHintEl = keySetting.descEl.createEl("span", { cls: "remnote-key-hint" });
     keySetting.addText((text) => {
       text.inputEl.type = "password";
       text
-        .setPlaceholder("API Key eingeben…")
+        .setPlaceholder("Enter API key…")
         .setValue(this.plugin.pluginData.settings.aiApiKey)
         .onChange(async (value) => {
           this.plugin.pluginData.settings.aiApiKey = value;
@@ -357,8 +357,8 @@ export class RemNoteSettingsTab extends PluginSettingTab {
     });
 
     new Setting(containerEl)
-      .setName("Modell")
-      .setDesc("Modellname exakt wie vom Provider erwartet.")
+      .setName("Model")
+      .setDesc("Model name exactly as the provider expects it.")
       .addText((text) => {
         modelInputRef = text.inputEl;
         text
@@ -370,8 +370,8 @@ export class RemNoteSettingsTab extends PluginSettingTab {
       });
 
     new Setting(containerEl)
-      .setName("Verbindung testen")
-      .setDesc("Sendet eine kurze Testfrage — bestätigt dass Key, URL und Modell korrekt sind.")
+      .setName("Test connection")
+      .setDesc("Sends a short test question — confirms that key, URL and model are correct.")
       .addButton((btn) =>
         btn.setButtonText("Test").setCta().onClick(async () => {
           const tmpSettings = { ...this.plugin.pluginData.settings, aiEnabled: true };
@@ -383,7 +383,7 @@ export class RemNoteSettingsTab extends PluginSettingTab {
             );
             new Notice("✓ AI OK: " + result.slice(0, 120), 6000);
           } catch (e: any) {
-            new Notice("✗ AI Fehler: " + e.message, 8000);
+            new Notice("✗ AI error: " + e.message, 8000);
           }
         })
       );
@@ -395,7 +395,7 @@ export class RemNoteSettingsTab extends PluginSettingTab {
 
     if (groups.length === 0) {
       container.createEl("p", {
-        text: "Noch keine Prüfungen angelegt.",
+        text: "No exams created yet.",
         cls: "remnote-settings-empty",
       });
       return;
@@ -407,18 +407,18 @@ export class RemNoteSettingsTab extends PluginSettingTab {
       const info = row.createDiv("remnote-settings-group-info");
       info.createEl("span", { text: group.name, cls: "remnote-settings-group-name" });
       info.createEl("span", {
-        text: group.examDate ? `  📅 ${group.examDate}` : "  (kein Datum)",
+        text: group.examDate ? `  📅 ${group.examDate}` : "  (no date)",
         cls: "remnote-settings-group-date",
       });
       info.createEl("span", {
-        text: `  ${group.paths.length} Pfad(e)`,
+        text: `  ${group.paths.length} path(s)`,
         cls: "remnote-settings-group-paths",
       });
 
       const actions = row.createDiv("remnote-settings-group-actions");
 
       // Edit button
-      const editBtn = actions.createEl("button", { text: "Bearbeiten", cls: "remnote-btn-small" });
+      const editBtn = actions.createEl("button", { text: "Edit", cls: "remnote-btn-small" });
       editBtn.onclick = () => {
         new ExamGroupModal(this.app, group, async (saved) => {
           const idx = this.plugin.pluginData.settings.examGroups.findIndex((g) => g.id === saved.id);

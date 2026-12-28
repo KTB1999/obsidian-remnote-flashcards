@@ -23,7 +23,7 @@ function shuffleArray<T>(arr: T[]): T[] {
 }
 
 const RATING_ICON: Record<Rating, string>  = { again: "🔴", hard: "🟡", good: "🟢", easy: "🔵" };
-const RATING_LABEL: Record<Rating, string> = { again: "Wieder", hard: "Schwer", good: "Gut", easy: "Einfach" };
+const RATING_LABEL: Record<Rating, string> = { again: "Again", hard: "Hard", good: "Good", easy: "Easy" };
 
 function cardStatusIcon(card: Flashcard, data: PluginData, sessionResults: { card: Flashcard; action: SessionAction }[]): string {
   // Check if already answered this session
@@ -99,18 +99,18 @@ export class ReviewModal extends Modal {
 
     // Back
     const backBtn = row.createEl("button", { cls: "remnote-btn-back" });
-    backBtn.innerHTML = `← Zurück`;
+    backBtn.innerHTML = `← Back`;
     backBtn.disabled  = this.history.length === 0;
     backBtn.onclick   = () => this.goBack();
 
     // Skip
     const skipBtn = row.createEl("button", { cls: "remnote-btn-skip" });
-    skipBtn.innerHTML = `⏭ Überspringen`;
+    skipBtn.innerHTML = `⏭ Skip`;
     skipBtn.onclick   = () => this.skipCard();
 
     // Shuffle indicator (shown when session was shuffled)
     if (this.options.shuffle) {
-      row.createEl("span", { text: "🔀", cls: "remnote-shuffle-indicator", title: "Zufällige Reihenfolge aktiv" });
+      row.createEl("span", { text: "🔀", cls: "remnote-shuffle-indicator", title: "Random order active" });
     }
 
     // Counter (clickable → navigation dropdown)
@@ -192,10 +192,10 @@ export class ReviewModal extends Modal {
     // Top row: badge + source
     const topRow = contentEl.createDiv("remnote-top-row");
     const badge  = topRow.createDiv("remnote-card-badge");
-    badge.setText(card.type === "basic" ? "Karteikarte" : card.type === "multilayer" ? "Mehrschichtig" : "Dropdown");
+    badge.setText(card.type === "basic" ? "Flashcard" : card.type === "multilayer" ? "Multilayer" : "Dropdown");
 
-    const sourceBtn = topRow.createEl("button", { cls: "remnote-btn-source", title: "In Notiz öffnen" });
-    sourceBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg> Quelle`;
+    const sourceBtn = topRow.createEl("button", { cls: "remnote-btn-source", title: "Open in note" });
+    sourceBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg> Source`;
     sourceBtn.onclick = () => this.openSource(card);
 
     // Front
@@ -209,7 +209,7 @@ export class ReviewModal extends Modal {
 
   // ── Basic ─────────────────────────────────────────────────────────────────
   private async renderBasic(container: HTMLElement, card: Flashcard) {
-    const flipBtn = container.createEl("button", { text: "Umdrehen  [Space]", cls: "remnote-btn remnote-btn-reveal" });
+    const flipBtn = container.createEl("button", { text: "Flip  [Space]", cls: "remnote-btn remnote-btn-reveal" });
     flipBtn.onclick = async () => {
       flipBtn.style.display = "none";
       const answerEl = container.createDiv("remnote-card-back");
@@ -231,7 +231,7 @@ export class ReviewModal extends Modal {
     const dropEl = container.createDiv("remnote-dropdown-answer remnote-blurred");
     await MarkdownRenderer.render(this.app, card.back, dropEl, card.filePath, this.plugin);
 
-    const revealBtn = container.createEl("button", { text: "Antwort anzeigen", cls: "remnote-btn remnote-btn-reveal" });
+    const revealBtn = container.createEl("button", { text: "Show answer", cls: "remnote-btn remnote-btn-reveal" });
     revealBtn.onclick = () => {
       dropEl.removeClass("remnote-blurred");
       revealBtn.style.display = "none";
@@ -249,7 +249,7 @@ export class ReviewModal extends Modal {
     const items = parseMultilayerItems(card.back);
     if (canRevealStepwise(items)) { await this.renderStepwise(container, card, items); return; }
 
-    const revealBtn = container.createEl("button", { text: "Unterfragen anzeigen  [Space]", cls: "remnote-btn remnote-btn-reveal" });
+    const revealBtn = container.createEl("button", { text: "Show sub-questions  [Space]", cls: "remnote-btn remnote-btn-reveal" });
     revealBtn.onclick = async () => {
       revealBtn.style.display = "none";
       if (this.keyHandler) { document.removeEventListener("keydown", this.keyHandler); this.keyHandler = null; }
@@ -304,7 +304,7 @@ export class ReviewModal extends Modal {
 
     let shown = 0;
     const nextBtn = container.createEl("button", { cls: "remnote-btn remnote-btn-reveal" });
-    const setLabel = () => nextBtn.setText(`Nächster Punkt (${shown + 1}/${rows.length})  [Space]`);
+    const setLabel = () => nextBtn.setText(`Next point (${shown + 1}/${rows.length})  [Space]`);
     setLabel();
 
     nextBtn.onclick = () => {
@@ -376,10 +376,10 @@ export class ReviewModal extends Modal {
 
       const btnRow = expandArea.createDiv("remnote-ml-item-rating").createDiv("remnote-ml-item-btn-row");
       const ratingDefs: { rating: Rating; label: string }[] = [
-        { rating: "again", label: "Wieder" },
-        { rating: "hard",  label: "Schwer" },
-        { rating: "good",  label: "Gut" },
-        { rating: "easy",  label: "Einfach" },
+        { rating: "again", label: "Again" },
+        { rating: "hard",  label: "Hard" },
+        { rating: "good",  label: "Good" },
+        { rating: "easy",  label: "Easy" },
       ];
       for (const { rating, label } of ratingDefs) {
         const btn = btnRow.createEl("button", {
@@ -480,9 +480,9 @@ export class ReviewModal extends Modal {
   private showAiExplain(container: HTMLElement, card: Flashcard) {
     if (!this.plugin.pluginData.settings.aiEnabled) return;
     const aiRow = container.createDiv("remnote-ai-row");
-    const aiBtn = aiRow.createEl("button", { text: "✦ Erklären", cls: "remnote-btn remnote-btn-ai" });
+    const aiBtn = aiRow.createEl("button", { text: "✦ Explain", cls: "remnote-btn remnote-btn-ai" });
     aiBtn.onclick = async () => {
-      aiBtn.disabled = true; aiBtn.setText("Erkläre...");
+      aiBtn.disabled = true; aiBtn.setText("Explaining...");
       try {
         const explanation = await aiExplainAnswer(card.front, card.back, this.plugin.pluginData.settings);
         aiBtn.style.display = "none";
@@ -490,8 +490,8 @@ export class ReviewModal extends Modal {
         aiEl.createEl("span", { text: "✦ ", cls: "remnote-ai-label" });
         await MarkdownRenderer.render(this.app, explanation, aiEl, card.filePath, this.plugin);
       } catch (e) {
-        aiBtn.disabled = false; aiBtn.setText("✦ Erklären");
-        new Notice("AI Fehler: " + e.message);
+        aiBtn.disabled = false; aiBtn.setText("✦ Explain");
+        new Notice("AI error: " + e.message);
       }
     };
   }
@@ -503,13 +503,13 @@ export class ReviewModal extends Modal {
 
   private showRatingButtons(container: HTMLElement, card: Flashcard) {
     const ratingWrap = container.createDiv("remnote-rating-wrap");
-    ratingWrap.createEl("p", { text: "Wie gut wusstest du die Antwort?", cls: "remnote-rating-label" });
+    ratingWrap.createEl("p", { text: "How well did you know the answer?", cls: "remnote-rating-label" });
 
     const buttons: { rating: Rating; label: string; key: string }[] = [
-      { rating: "again", label: "Wieder",  key: "1" },
-      { rating: "hard",  label: "Schwer",  key: "2" },
-      { rating: "good",  label: "Gut",     key: "3" },
-      { rating: "easy",  label: "Einfach", key: "4" },
+      { rating: "again", label: "Again",  key: "1" },
+      { rating: "hard",  label: "Hard",  key: "2" },
+      { rating: "good",  label: "Good",     key: "3" },
+      { rating: "easy",  label: "Easy", key: "4" },
     ];
     const btnRow = ratingWrap.createDiv("remnote-rating-buttons");
     for (const { rating, label, key } of buttons) {
@@ -541,7 +541,7 @@ export class ReviewModal extends Modal {
 
   private async openSource(card: Flashcard) {
     const file = this.app.vault.getAbstractFileByPath(card.filePath);
-    if (!(file instanceof TFile)) { new Notice("Datei nicht gefunden: " + card.filePath); return; }
+    if (!(file instanceof TFile)) { new Notice("File not found: " + card.filePath); return; }
     this.close();
     const leaf = this.app.workspace.getLeaf(false);
     await leaf.openFile(file);
@@ -561,9 +561,9 @@ export class ReviewModal extends Modal {
     const skipped = this.sessionResults.filter(r => r.action === "skip");
 
     contentEl.createDiv("remnote-finished-icon").setText("✓");
-    contentEl.createEl("h2", { text: "Sitzung abgeschlossen!", cls: "remnote-finished-title" });
+    contentEl.createEl("h2", { text: "Session complete!", cls: "remnote-finished-title" });
     contentEl.createEl("p", {
-      text: `${rated.length} bewertet · ${skipped.length} übersprungen`,
+      text: `${rated.length} rated · ${skipped.length} skipped`,
       cls: "remnote-finished-sub",
     });
 
@@ -583,20 +583,20 @@ export class ReviewModal extends Modal {
       const tableWrap = contentEl.createDiv("remnote-finished-table-wrap");
       const table     = tableWrap.createEl("table", { cls: "remnote-finished-table" });
       const hrow      = table.createEl("thead").createEl("tr");
-      hrow.createEl("th", { text: "Karte" });
-      hrow.createEl("th", { text: "Bewertung" });
-      hrow.createEl("th", { text: "Nächste Wdh." });
+      hrow.createEl("th", { text: "Card" });
+      hrow.createEl("th", { text: "Rating" });
+      hrow.createEl("th", { text: "Next review" });
 
       const tbody = table.createEl("tbody");
       for (const { card, action } of this.sessionResults) {
         const rec  = this.data.reviews[card.id];
         const next = action === "skip" ? "—"
-          : rec ? (rec.interval === 1 ? "Morgen" : `In ${rec.interval} Tagen`) : "—";
+          : rec ? (rec.interval === 1 ? "Tomorrow" : `In ${rec.interval} days`) : "—";
         const tr = tbody.createEl("tr");
         tr.createEl("td", { text: card.front.slice(0, 50) + (card.front.length > 50 ? "…" : "") });
         const ratingTd = tr.createEl("td");
         if (action === "skip") {
-          ratingTd.createSpan({ text: "⏭ Übersprungen", cls: "remnote-result-badge remnote-result-skipped" });
+          ratingTd.createSpan({ text: "⏭ Skipped", cls: "remnote-result-badge remnote-result-skipped" });
         } else {
           ratingTd.createSpan({ text: `${RATING_ICON[action as Rating]} ${RATING_LABEL[action as Rating]}`, cls: `remnote-result-badge remnote-rating-${action}` });
         }
@@ -604,7 +604,7 @@ export class ReviewModal extends Modal {
       }
     }
 
-    const doneBtn = contentEl.createEl("button", { text: "Schließen", cls: "remnote-btn remnote-btn-reveal remnote-finished-close" });
+    const doneBtn = contentEl.createEl("button", { text: "Close", cls: "remnote-btn remnote-btn-reveal remnote-finished-close" });
     doneBtn.onclick = () => this.close();
   }
 }

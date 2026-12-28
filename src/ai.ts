@@ -53,9 +53,9 @@ async function callAI(prompt: string, settings: PluginSettings, maxTokens = 300)
 
   if (!content) {
     throw new Error(
-      "Keine Antwort vom Modell.\n" +
-      "Prüfe Modellname, API Key und Base URL.\n" +
-      "(Rohinhalt: " + JSON.stringify(json).slice(0, 150) + ")"
+      "No answer from the model.\n" +
+      "Check model name, API key and base URL.\n" +
+      "(Raw response: " + JSON.stringify(json).slice(0, 150) + ")"
     );
   }
 

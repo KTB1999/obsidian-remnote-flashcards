@@ -11,7 +11,7 @@ A feature-rich flashcard and PDF study plugin for [Obsidian](https://obsidian.md
 - **`:::` syntax** — dropdown/cloze cards: `Term ::: Definition`
 - **Multi-line cards** — sub-bullets after `::` or `:::` become the back side
 - **SM-2 algorithm** — proven spaced repetition (same algorithm as Anki)
-- **4-category rating** — Wieder / Schwer / Gut / Einfach (Again / Hard / Good / Easy)
+- **4-category rating** — Again / Hard / Good / Easy
 - **Keyboard shortcuts** — Space to reveal, 1–4 to rate
 
 ### Exam-Aware Scheduling
@@ -20,8 +20,8 @@ A feature-rich flashcard and PDF study plugin for [Obsidian](https://obsidian.md
 - Session picker shows days remaining and due count per exam
 
 ### AI Integration (optional)
-- **AI autofill** — generate an answer for a `Question ::` card while writing (Cmd/Ctrl+P → "AI Antwort generieren")
-- **AI explain** — "✦ Erklären" button during review shows why the answer is correct
+- **AI autofill** — generate an answer for a `Question ::` card while writing (Cmd/Ctrl+P → "AI: Generate answer for the card on this line")
+- **AI explain** — "✦ Explain" button during review shows why the answer is correct
 - Works with **any OpenAI-compatible provider** — bring your own API key:
 
 | Provider | Cost | Base URL |
@@ -37,13 +37,13 @@ No API key is provided — each user connects their own account.
 - Link one or more PDFs to any note — panel auto-syncs when you switch notes
 - Drag & drop PDFs from Windows Explorer directly into the panel
 - Page navigation with keyboard shortcuts (Alt+← / Alt+→)
-- **"Seite verknüpfen"** — inserts `[[file.pdf#page=5]]` reference into your note
+- **"Page"** — inserts `[[file.pdf#page=5]]` reference into your note
 - **Click any `[[pdf#page=N]]` link** in a note → panel jumps to that page
 - Text selection and copy works natively (uses Obsidian's built-in PDF viewer)
 - PDFs stored in vault → sync to all devices via OneDrive / iCloud
 
 ### Browse & Stats
-- Browse all cards filtered by status: Neu / Wieder / Schwer / Gut / Einfach
+- Browse all cards filtered by status: New / Again / Hard / Good / Easy
 - Search across all cards
 - Expandable rows show back content + SM-2 stats (interval, ease factor, due date)
 - Daily ribbon badge showing how many cards are due
@@ -81,9 +81,9 @@ Mitosis ::: Cell division producing two genetically identical daughter cells
 
 ### Link a PDF to a note
 1. Open any note
-2. Open the PDF panel (file-text icon in the ribbon, or Cmd/Ctrl+P → "PDF Panel öffnen")
+2. Open the PDF panel (file-text icon in the ribbon, or Cmd/Ctrl+P → "Open PDF panel")
 3. Drag a PDF into the panel, or click "+ PDF" to pick from your vault
-4. Navigate to a page → click "Seite verknüpfen" → inserts `[[lecture.pdf#page=12]]` into your note
+4. Navigate to a page → click "Page" → inserts `[[lecture.pdf#page=12]]` into your note
 
 ### Start a review session
 - Click the layers icon in the ribbon
@@ -93,7 +93,7 @@ Mitosis ::: Cell division producing two genetically identical daughter cells
 1. Settings → RemNote Flashcards → AI
 2. Click a provider preset (e.g. "⚡ NVIDIA NIM")
 3. Enter your API key
-4. Toggle "AI aktivieren" ON
+4. Toggle "Enable AI" ON
 
 ---
 
@@ -102,10 +102,10 @@ Mitosis ::: Cell division producing two genetically identical daughter cells
 | Key | Action |
 |---|---|
 | `Space` | Reveal card / flip |
-| `1` | Wieder (Again) |
-| `2` | Schwer (Hard) |
-| `3` | Gut (Good) |
-| `4` | Einfach (Easy) |
+| `1` | Again |
+| `2` | Hard |
+| `3` | Good |
+| `4` | Easy |
 | `Alt+←` | Previous PDF page |
 | `Alt+→` | Next PDF page |
 
