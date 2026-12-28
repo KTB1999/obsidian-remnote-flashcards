@@ -26,6 +26,18 @@ __export(main_exports, {
   default: () => RemNoteFlashcardsPlugin
 });
 module.exports = __toCommonJS(main_exports);
+
+// src/i18n.ts
+var german = false;
+function setLanguage(setting) {
+  var _a;
+  german = setting === "de" || setting === "auto" && ((_a = window.localStorage.getItem("language")) != null ? _a : "").startsWith("de");
+}
+function tr(en, de) {
+  return german ? de : en;
+}
+
+// src/main.ts
 var import_obsidian7 = require("obsidian");
 
 // src/types.ts
@@ -36,6 +48,7 @@ var RATING_QUALITY = {
   easy: 5
 };
 var DEFAULT_SETTINGS = {
+  language: "auto",
   examGroups: [],
   dailyReminderEnabled: true,
   aiEnabled: false,
@@ -422,7 +435,7 @@ async function callAI(prompt, settings, maxTokens = 300) {
   content = stripThinking(content);
   if (!content) {
     throw new Error(
-      "No answer from the model.\nCheck model name, API key and base URL.\n(Raw response: " + JSON.stringify(json).slice(0, 150) + ")"
+      tr("No answer from the model.\n", "Keine Antwort vom Modell.\n") + tr("Check model name, API key and base URL.\n", "Pr\xFCfe Modellname, API Key und Base URL.\n") + tr("(Raw response: ", "(Rohinhalt: ") + JSON.stringify(json).slice(0, 150) + ")"
     );
   }
   return content;
@@ -461,7 +474,15 @@ function shuffleArray(arr) {
   return a;
 }
 var RATING_ICON = { again: "\u{1F534}", hard: "\u{1F7E1}", good: "\u{1F7E2}", easy: "\u{1F535}" };
-var RATING_LABEL = { again: "Again", hard: "Hard", good: "Good", easy: "Easy" };
+var RATING_LABEL = { get again() {
+  return tr("Again", "Wieder");
+}, get hard() {
+  return tr("Hard", "Schwer");
+}, get good() {
+  return tr("Good", "Gut");
+}, get easy() {
+  return tr("Easy", "Einfach");
+} };
 function cardStatusIcon(card, data, sessionResults) {
   const entry = sessionResults.find((r) => r.card.id === card.id);
   if (entry) {
@@ -526,14 +547,14 @@ var ReviewModal = class extends import_obsidian.Modal {
     progressBar.style.width = `${this.currentIndex / this.cards.length * 100}%`;
     const row = progressWrap.createDiv("remnote-progress-row");
     const backBtn = row.createEl("button", { cls: "remnote-btn-back" });
-    backBtn.innerHTML = `\u2190 Back`;
+    backBtn.innerHTML = tr(`\u2190 Back`, `\u2190 Zur\xFCck`);
     backBtn.disabled = this.history.length === 0;
     backBtn.onclick = () => this.goBack();
     const skipBtn = row.createEl("button", { cls: "remnote-btn-skip" });
-    skipBtn.innerHTML = `\u23ED Skip`;
+    skipBtn.innerHTML = tr(`\u23ED Skip`, `\u23ED \xDCberspringen`);
     skipBtn.onclick = () => this.skipCard();
     if (this.options.shuffle) {
-      row.createEl("span", { text: "\u{1F500}", cls: "remnote-shuffle-indicator", title: "Random order active" });
+      row.createEl("span", { text: "\u{1F500}", cls: "remnote-shuffle-indicator", title: tr("Random order active", "Zuf\xE4llige Reihenfolge aktiv") });
     }
     const counterBtn = row.createEl("button", { cls: "remnote-progress-counter" });
     counterBtn.setText(`${this.currentIndex + 1} / ${this.cards.length} \u25BE`);
@@ -609,9 +630,9 @@ var ReviewModal = class extends import_obsidian.Modal {
     const card = this.currentCard;
     const topRow = contentEl.createDiv("remnote-top-row");
     const badge = topRow.createDiv("remnote-card-badge");
-    badge.setText(card.type === "basic" ? "Flashcard" : card.type === "multilayer" ? "Multilayer" : "Dropdown");
-    const sourceBtn = topRow.createEl("button", { cls: "remnote-btn-source", title: "Open in note" });
-    sourceBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg> Source`;
+    badge.setText(card.type === "basic" ? tr("Flashcard", "Karteikarte") : card.type === "multilayer" ? tr("Multilayer", "Mehrschichtig") : "Dropdown");
+    const sourceBtn = topRow.createEl("button", { cls: "remnote-btn-source", title: tr("Open in note", "In Notiz \xF6ffnen") });
+    sourceBtn.innerHTML = tr(`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg> Source`, `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg> Quelle`);
     sourceBtn.onclick = () => this.openSource(card);
     const frontEl = contentEl.createDiv("remnote-card-front");
     await import_obsidian.MarkdownRenderer.render(this.app, card.front, frontEl, card.filePath, this.plugin);
@@ -624,7 +645,7 @@ var ReviewModal = class extends import_obsidian.Modal {
   }
   // ── Basic ─────────────────────────────────────────────────────────────────
   async renderBasic(container, card) {
-    const flipBtn = container.createEl("button", { text: "Flip  [Space]", cls: "remnote-btn remnote-btn-reveal" });
+    const flipBtn = container.createEl("button", { text: tr("Flip  [Space]", "Umdrehen  [Space]"), cls: "remnote-btn remnote-btn-reveal" });
     flipBtn.onclick = async () => {
       flipBtn.style.display = "none";
       const answerEl = container.createDiv("remnote-card-back");
@@ -652,7 +673,7 @@ var ReviewModal = class extends import_obsidian.Modal {
     }
     const dropEl = container.createDiv("remnote-dropdown-answer remnote-blurred");
     await import_obsidian.MarkdownRenderer.render(this.app, card.back, dropEl, card.filePath, this.plugin);
-    const revealBtn = container.createEl("button", { text: "Show answer", cls: "remnote-btn remnote-btn-reveal" });
+    const revealBtn = container.createEl("button", { text: tr("Show answer", "Antwort anzeigen"), cls: "remnote-btn remnote-btn-reveal" });
     revealBtn.onclick = () => {
       dropEl.removeClass("remnote-blurred");
       revealBtn.style.display = "none";
@@ -677,7 +698,7 @@ var ReviewModal = class extends import_obsidian.Modal {
       await this.renderStepwise(container, card, items);
       return;
     }
-    const revealBtn = container.createEl("button", { text: "Show sub-questions  [Space]", cls: "remnote-btn remnote-btn-reveal" });
+    const revealBtn = container.createEl("button", { text: tr("Show sub-questions  [Space]", "Unterfragen anzeigen  [Space]"), cls: "remnote-btn remnote-btn-reveal" });
     revealBtn.onclick = async () => {
       revealBtn.style.display = "none";
       if (this.keyHandler) {
@@ -736,7 +757,7 @@ var ReviewModal = class extends import_obsidian.Modal {
       return;
     let shown = 0;
     const nextBtn = container.createEl("button", { cls: "remnote-btn remnote-btn-reveal" });
-    const setLabel = () => nextBtn.setText(`Next point (${shown + 1}/${rows.length})  [Space]`);
+    const setLabel = () => nextBtn.setText(tr(`Next point (${shown + 1}/${rows.length})  [Space]`, `N\xE4chster Punkt (${shown + 1}/${rows.length})  [Space]`));
     setLabel();
     nextBtn.onclick = () => {
       if (shown >= rows.length)
@@ -811,10 +832,10 @@ var ReviewModal = class extends import_obsidian.Modal {
         return;
       const btnRow = expandArea.createDiv("remnote-ml-item-rating").createDiv("remnote-ml-item-btn-row");
       const ratingDefs = [
-        { rating: "again", label: "Again" },
-        { rating: "hard", label: "Hard" },
-        { rating: "good", label: "Good" },
-        { rating: "easy", label: "Easy" }
+        { rating: "again", label: tr("Again", "Wieder") },
+        { rating: "hard", label: tr("Hard", "Schwer") },
+        { rating: "good", label: tr("Good", "Gut") },
+        { rating: "easy", label: tr("Easy", "Einfach") }
       ];
       for (const { rating, label } of ratingDefs) {
         const btn = btnRow.createEl("button", {
@@ -921,10 +942,10 @@ var ReviewModal = class extends import_obsidian.Modal {
     if (!this.plugin.pluginData.settings.aiEnabled)
       return;
     const aiRow = container.createDiv("remnote-ai-row");
-    const aiBtn = aiRow.createEl("button", { text: "\u2726 Explain", cls: "remnote-btn remnote-btn-ai" });
+    const aiBtn = aiRow.createEl("button", { text: tr("\u2726 Explain", "\u2726 Erkl\xE4ren"), cls: "remnote-btn remnote-btn-ai" });
     aiBtn.onclick = async () => {
       aiBtn.disabled = true;
-      aiBtn.setText("Explaining...");
+      aiBtn.setText(tr("Explaining...", "Erkl\xE4re..."));
       try {
         const explanation = await aiExplainAnswer(card.front, card.back, this.plugin.pluginData.settings);
         aiBtn.style.display = "none";
@@ -933,8 +954,8 @@ var ReviewModal = class extends import_obsidian.Modal {
         await import_obsidian.MarkdownRenderer.render(this.app, explanation, aiEl, card.filePath, this.plugin);
       } catch (e) {
         aiBtn.disabled = false;
-        aiBtn.setText("\u2726 Explain");
-        new import_obsidian.Notice("AI error: " + e.message);
+        aiBtn.setText(tr("\u2726 Explain", "\u2726 Erkl\xE4ren"));
+        new import_obsidian.Notice(tr("AI error: ", "AI Fehler: ") + e.message);
       }
     };
   }
@@ -944,12 +965,12 @@ var ReviewModal = class extends import_obsidian.Modal {
   }
   showRatingButtons(container, card) {
     const ratingWrap = container.createDiv("remnote-rating-wrap");
-    ratingWrap.createEl("p", { text: "How well did you know the answer?", cls: "remnote-rating-label" });
+    ratingWrap.createEl("p", { text: tr("How well did you know the answer?", "Wie gut wusstest du die Antwort?"), cls: "remnote-rating-label" });
     const buttons = [
-      { rating: "again", label: "Again", key: "1" },
-      { rating: "hard", label: "Hard", key: "2" },
-      { rating: "good", label: "Good", key: "3" },
-      { rating: "easy", label: "Easy", key: "4" }
+      { rating: "again", label: tr("Again", "Wieder"), key: "1" },
+      { rating: "hard", label: tr("Hard", "Schwer"), key: "2" },
+      { rating: "good", label: tr("Good", "Gut"), key: "3" },
+      { rating: "easy", label: tr("Easy", "Einfach"), key: "4" }
     ];
     const btnRow = ratingWrap.createDiv("remnote-rating-buttons");
     for (const { rating, label, key } of buttons) {
@@ -990,7 +1011,7 @@ var ReviewModal = class extends import_obsidian.Modal {
   async openSource(card) {
     const file = this.app.vault.getAbstractFileByPath(card.filePath);
     if (!(file instanceof import_obsidian.TFile)) {
-      new import_obsidian.Notice("File not found: " + card.filePath);
+      new import_obsidian.Notice(tr("File not found: ", "Datei nicht gefunden: ") + card.filePath);
       return;
     }
     this.close();
@@ -1009,9 +1030,9 @@ var ReviewModal = class extends import_obsidian.Modal {
     const rated = this.sessionResults.filter((r) => r.action !== "skip");
     const skipped = this.sessionResults.filter((r) => r.action === "skip");
     contentEl.createDiv("remnote-finished-icon").setText("\u2713");
-    contentEl.createEl("h2", { text: "Session complete!", cls: "remnote-finished-title" });
+    contentEl.createEl("h2", { text: tr("Session complete!", "Sitzung abgeschlossen!"), cls: "remnote-finished-title" });
     contentEl.createEl("p", {
-      text: `${rated.length} rated \xB7 ${skipped.length} skipped`,
+      text: tr(`${rated.length} rated \xB7 ${skipped.length} skipped`, `${rated.length} bewertet \xB7 ${skipped.length} \xFCbersprungen`),
       cls: "remnote-finished-sub"
     });
     if (rated.length > 0) {
@@ -1030,25 +1051,25 @@ var ReviewModal = class extends import_obsidian.Modal {
       const tableWrap = contentEl.createDiv("remnote-finished-table-wrap");
       const table = tableWrap.createEl("table", { cls: "remnote-finished-table" });
       const hrow = table.createEl("thead").createEl("tr");
-      hrow.createEl("th", { text: "Card" });
-      hrow.createEl("th", { text: "Rating" });
-      hrow.createEl("th", { text: "Next review" });
+      hrow.createEl("th", { text: tr("Card", "Karte") });
+      hrow.createEl("th", { text: tr("Rating", "Bewertung") });
+      hrow.createEl("th", { text: tr("Next review", "N\xE4chste Wdh.") });
       const tbody = table.createEl("tbody");
       for (const { card, action } of this.sessionResults) {
         const rec = this.data.reviews[card.id];
-        const next = action === "skip" ? "\u2014" : rec ? rec.interval === 1 ? "Tomorrow" : `In ${rec.interval} days` : "\u2014";
-        const tr = tbody.createEl("tr");
-        tr.createEl("td", { text: card.front.slice(0, 50) + (card.front.length > 50 ? "\u2026" : "") });
-        const ratingTd = tr.createEl("td");
+        const next = action === "skip" ? "\u2014" : rec ? rec.interval === 1 ? tr("Tomorrow", "Morgen") : tr(`In ${rec.interval} days`, `In ${rec.interval} Tagen`) : "\u2014";
+        const row = tbody.createEl("tr");
+        row.createEl("td", { text: card.front.slice(0, 50) + (card.front.length > 50 ? "\u2026" : "") });
+        const ratingTd = row.createEl("td");
         if (action === "skip") {
-          ratingTd.createSpan({ text: "\u23ED Skipped", cls: "remnote-result-badge remnote-result-skipped" });
+          ratingTd.createSpan({ text: tr("\u23ED Skipped", "\u23ED \xDCbersprungen"), cls: "remnote-result-badge remnote-result-skipped" });
         } else {
           ratingTd.createSpan({ text: `${RATING_ICON[action]} ${RATING_LABEL[action]}`, cls: `remnote-result-badge remnote-rating-${action}` });
         }
-        tr.createEl("td", { text: next, cls: "remnote-result-next" });
+        row.createEl("td", { text: next, cls: "remnote-result-next" });
       }
     }
-    const doneBtn = contentEl.createEl("button", { text: "Close", cls: "remnote-btn remnote-btn-reveal remnote-finished-close" });
+    const doneBtn = contentEl.createEl("button", { text: tr("Close", "Schlie\xDFen"), cls: "remnote-btn remnote-btn-reveal remnote-finished-close" });
     doneBtn.onclick = () => this.close();
   }
 };
@@ -1083,12 +1104,12 @@ var SessionPickerModal = class extends import_obsidian2.Modal {
     const data = this.plugin.pluginData;
     const groups = data.settings.examGroups;
     const header = contentEl.createDiv("remnote-picker-header");
-    header.createEl("h2", { text: "Start study session", cls: "remnote-picker-title" });
+    header.createEl("h2", { text: tr("Start study session", "Lernsitzung starten"), cls: "remnote-picker-title" });
     const shuffleBtn = header.createEl("button", {
       cls: "remnote-picker-shuffle" + (this.shuffled ? " active" : ""),
-      title: "Shuffle order"
+      title: tr("Shuffle order", "Reihenfolge zuf\xE4llig mischen")
     });
-    shuffleBtn.innerHTML = `\u{1F500} Shuffle`;
+    shuffleBtn.innerHTML = tr(`\u{1F500} Shuffle`, `\u{1F500} Zuf\xE4llig`);
     shuffleBtn.onclick = () => {
       this.shuffled = !this.shuffled;
       shuffleBtn.toggleClass("active", this.shuffled);
@@ -1096,20 +1117,20 @@ var SessionPickerModal = class extends import_obsidian2.Modal {
     const saved = data.lastSession;
     if (saved && saved.currentIndex < saved.cardIds.length) {
       const remaining = saved.cardIds.length - saved.currentIndex;
-      contentEl.createEl("h3", { text: "Continue", cls: "remnote-picker-section" });
+      contentEl.createEl("h3", { text: tr("Continue", "Weitermachen"), cls: "remnote-picker-section" });
       const row = contentEl.createDiv("remnote-picker-row remnote-resume-row");
       const info = row.createDiv("remnote-picker-info");
-      info.createEl("div", { text: `\u{1F504} ${saved.filterLabel || "Last session"}`, cls: "remnote-picker-name" });
+      info.createEl("div", { text: tr(`\u{1F504} ${saved.filterLabel || "Last session"}`, `\u{1F504} ${saved.filterLabel || "Letzte Sitzung"}`), cls: "remnote-picker-name" });
       info.createDiv("remnote-picker-meta").createEl("span", {
-        text: `${remaining} card${remaining !== 1 ? "s" : ""} left \xB7 card ${saved.currentIndex + 1} / ${saved.cardIds.length}`,
+        text: tr(`${remaining} card${remaining !== 1 ? "s" : ""} left \xB7 card ${saved.currentIndex + 1} / ${saved.cardIds.length}`, `${remaining} Karte${remaining !== 1 ? "n" : ""} \xFCbrig \xB7 Karte ${saved.currentIndex + 1} / ${saved.cardIds.length}`),
         cls: "remnote-picker-due"
       });
-      const resumeBtn = row.createEl("button", { text: `Continue (${remaining})`, cls: "remnote-btn remnote-picker-btn" });
+      const resumeBtn = row.createEl("button", { text: tr(`Continue (${remaining})`, `Weitermachen (${remaining})`), cls: "remnote-btn remnote-picker-btn" });
       resumeBtn.onclick = () => {
         const idMap = new Map(this.allCards.map((c) => [c.id, c]));
         const resumeCards = saved.cardIds.slice(saved.currentIndex).map((id) => idMap.get(id)).filter((c) => c !== void 0);
         if (resumeCards.length === 0) {
-          new import_obsidian2.Notice("No cards found any more \u2014 start a new session.");
+          new import_obsidian2.Notice(tr("No cards found any more \u2014 start a new session.", "Keine Karten mehr gefunden \u2014 Session neu starten."));
           data.lastSession = null;
           this.plugin.savePluginData();
           this.render();
@@ -1125,7 +1146,7 @@ var SessionPickerModal = class extends import_obsidian2.Modal {
       };
     }
     if (groups.length > 0) {
-      contentEl.createEl("h3", { text: "Exams", cls: "remnote-picker-section" });
+      contentEl.createEl("h3", { text: tr("Exams", "Pr\xFCfungen"), cls: "remnote-picker-section" });
       for (const group of groups) {
         const groupCards = cardsForGroup(this.allCards, group);
         const session = buildDailySession(groupCards, data, group.examDate, group.name);
@@ -1138,37 +1159,37 @@ var SessionPickerModal = class extends import_obsidian2.Modal {
         const meta = info.createDiv("remnote-picker-meta");
         if (daysLeft !== null)
           meta.createEl("span", {
-            text: daysLeft > 0 ? `\u{1F4C5} ${daysLeft} days` : daysLeft === 0 ? "\u{1F4C5} Today!" : "\u26A0\uFE0F Past",
+            text: daysLeft > 0 ? tr(`\u{1F4C5} ${daysLeft} days`, `\u{1F4C5} ${daysLeft} Tage`) : daysLeft === 0 ? tr("\u{1F4C5} Today!", "\u{1F4C5} Heute!") : tr("\u26A0\uFE0F Past", "\u26A0\uFE0F Vorbei"),
             cls: daysLeft <= 3 ? "remnote-picker-urgent" : "remnote-picker-day"
           });
-        meta.createEl("span", { text: ` \xB7 ${today} today`, cls: "remnote-picker-due" });
-        meta.createEl("span", { text: ` \xB7 ${stats.unseen} new`, cls: "remnote-picker-new" });
-        meta.createEl("span", { text: ` \xB7 ${stats.total} total`, cls: "remnote-picker-total" });
+        meta.createEl("span", { text: tr(` \xB7 ${today} today`, ` \xB7 ${today} heute`), cls: "remnote-picker-due" });
+        meta.createEl("span", { text: tr(` \xB7 ${stats.unseen} new`, ` \xB7 ${stats.unseen} neu`), cls: "remnote-picker-new" });
+        meta.createEl("span", { text: tr(` \xB7 ${stats.total} total`, ` \xB7 ${stats.total} gesamt`), cls: "remnote-picker-total" });
         const startBtn = row.createEl("button", {
-          text: today > 0 ? `Study (${today})` : "All done \u2713",
+          text: today > 0 ? tr(`Study (${today})`, `Lernen (${today})`) : tr("All done \u2713", "Alle gelernt \u2713"),
           cls: today > 0 ? "remnote-btn remnote-picker-btn" : "remnote-btn remnote-picker-btn-done"
         });
         startBtn.disabled = today === 0;
         startBtn.onclick = () => this.launch(getSessionCards(session), `group:${group.id}`, group.name);
       }
     }
-    contentEl.createEl("h3", { text: "More options", cls: "remnote-picker-section" });
+    contentEl.createEl("h3", { text: tr("More options", "Weitere Optionen"), cls: "remnote-picker-section" });
     {
       const sessionAll = buildDailySession(this.allCards, data);
       const todayAll = sessionAll.dueCards.length + sessionAll.newCards.length;
       const row = contentEl.createDiv("remnote-picker-row");
       const info = row.createDiv("remnote-picker-info");
-      info.createEl("div", { text: "All cards", cls: "remnote-picker-name" });
+      info.createEl("div", { text: tr("All cards", "Alle Karten"), cls: "remnote-picker-name" });
       info.createDiv("remnote-picker-meta").createEl("span", {
-        text: `${todayAll} due today \xB7 ${this.allCards.length} total`,
+        text: tr(`${todayAll} due today \xB7 ${this.allCards.length} total`, `${todayAll} heute f\xE4llig \xB7 ${this.allCards.length} gesamt`),
         cls: "remnote-picker-total"
       });
       const btn = row.createEl("button", {
-        text: todayAll > 0 ? `Study (${todayAll})` : "All done \u2713",
+        text: todayAll > 0 ? tr(`Study (${todayAll})`, `Lernen (${todayAll})`) : tr("All done \u2713", "Alle gelernt \u2713"),
         cls: todayAll > 0 ? "remnote-btn remnote-picker-btn" : "remnote-btn remnote-picker-btn-done"
       });
       btn.disabled = todayAll === 0;
-      btn.onclick = () => this.launch(getSessionCards(sessionAll), "all", "All cards");
+      btn.onclick = () => this.launch(getSessionCards(sessionAll), "all", tr("All cards", "Alle Karten"));
     }
     {
       const activeFile = this.app.workspace.getActiveFile();
@@ -1177,20 +1198,20 @@ var SessionPickerModal = class extends import_obsidian2.Modal {
         const stats = getStats(noteCards, data);
         const row = contentEl.createDiv("remnote-picker-row");
         const info = row.createDiv("remnote-picker-info");
-        info.createEl("div", { text: "Active note", cls: "remnote-picker-name" });
+        info.createEl("div", { text: tr("Active note", "Aktive Notiz"), cls: "remnote-picker-name" });
         info.createDiv("remnote-picker-meta").createEl("span", {
-          text: `${activeFile.basename} \xB7 ${stats.due} due \xB7 ${stats.total} total`,
+          text: tr(`${activeFile.basename} \xB7 ${stats.due} due \xB7 ${stats.total} total`, `${activeFile.basename} \xB7 ${stats.due} f\xE4llig \xB7 ${stats.total} gesamt`),
           cls: "remnote-picker-total"
         });
         const btn = row.createEl("button", {
-          text: noteCards.length > 0 ? `Study (${noteCards.length})` : "No cards",
+          text: noteCards.length > 0 ? tr(`Study (${noteCards.length})`, `Lernen (${noteCards.length})`) : tr("No cards", "Keine Karten"),
           cls: "remnote-btn remnote-picker-btn"
         });
         btn.disabled = noteCards.length === 0;
         btn.onclick = () => this.launch(noteCards, `file:${activeFile.path}`, activeFile.basename);
       }
     }
-    contentEl.createEl("h3", { text: "By folder / note", cls: "remnote-picker-section" });
+    contentEl.createEl("h3", { text: tr("By folder / note", "Nach Ordner / Notiz"), cls: "remnote-picker-section" });
     this.renderFolderBrowser(contentEl);
   }
   renderFolderBrowser(container) {
@@ -1208,7 +1229,7 @@ var SessionPickerModal = class extends import_obsidian2.Modal {
       folderMap.get(card.filePath).push(card);
     }
     if (byFolder.size === 0) {
-      container.createEl("p", { text: "No flashcards found in the vault.", cls: "remnote-picker-empty" });
+      container.createEl("p", { text: tr("No flashcards found in the vault.", "Keine Karteikarten im Vault gefunden."), cls: "remnote-picker-empty" });
       return;
     }
     const sortedFolders = [...byFolder.entries()].sort(([, aMap], [, bMap]) => {
@@ -1227,12 +1248,12 @@ var SessionPickerModal = class extends import_obsidian2.Modal {
       folderInfo.createEl("span", { text: `\u{1F4C1} ${folderName}`, cls: "remnote-folder-name" });
       const folderMeta = folderInfo.createEl("span", { cls: "remnote-folder-meta" });
       if (folderStats.due > 0)
-        folderMeta.createSpan({ text: ` ${folderStats.due} due`, cls: "remnote-picker-due" });
+        folderMeta.createSpan({ text: tr(` ${folderStats.due} due`, ` ${folderStats.due} f\xE4llig`), cls: "remnote-picker-due" });
       if (folderStats.unseen > 0)
-        folderMeta.createSpan({ text: ` \xB7 ${folderStats.unseen} new`, cls: "remnote-picker-new" });
-      folderMeta.createSpan({ text: ` \xB7 ${folderStats.total} total`, cls: "remnote-picker-total" });
+        folderMeta.createSpan({ text: tr(` \xB7 ${folderStats.unseen} new`, ` \xB7 ${folderStats.unseen} neu`), cls: "remnote-picker-new" });
+      folderMeta.createSpan({ text: tr(` \xB7 ${folderStats.total} total`, ` \xB7 ${folderStats.total} gesamt`), cls: "remnote-picker-total" });
       const folderBtn = folderRow.createEl("button", {
-        text: `\u{1F4C1} Study folder (${folderCards.length})`,
+        text: tr(`\u{1F4C1} Study folder (${folderCards.length})`, `\u{1F4C1} Ordner lernen (${folderCards.length})`),
         cls: "remnote-btn remnote-picker-btn-sm"
       });
       folderBtn.onclick = () => this.launch(folderCards, `folder:${folder}`, folderName);
@@ -1249,11 +1270,11 @@ var SessionPickerModal = class extends import_obsidian2.Modal {
         info.createEl("div", { text: fileName, cls: "remnote-picker-name remnote-picker-name-sm" });
         const meta = info.createDiv("remnote-picker-meta");
         if (stats.due > 0)
-          meta.createEl("span", { text: `${stats.due} due`, cls: "remnote-picker-due" });
+          meta.createEl("span", { text: tr(`${stats.due} due`, `${stats.due} f\xE4llig`), cls: "remnote-picker-due" });
         if (stats.unseen > 0)
-          meta.createEl("span", { text: ` \xB7 ${stats.unseen} new`, cls: "remnote-picker-new" });
-        meta.createEl("span", { text: ` \xB7 ${stats.total} total`, cls: "remnote-picker-total" });
-        const btn = row.createEl("button", { text: "Study", cls: "remnote-btn remnote-picker-btn-sm" });
+          meta.createEl("span", { text: tr(` \xB7 ${stats.unseen} new`, ` \xB7 ${stats.unseen} neu`), cls: "remnote-picker-new" });
+        meta.createEl("span", { text: tr(` \xB7 ${stats.total} total`, ` \xB7 ${stats.total} gesamt`), cls: "remnote-picker-total" });
+        const btn = row.createEl("button", { text: tr("Study", "Lernen"), cls: "remnote-btn remnote-picker-btn-sm" });
         btn.onclick = () => this.launch(cards, `file:${filePath}`, fileName);
       }
       const toggleCollapse = () => {
@@ -1281,12 +1302,24 @@ function classifyCard(card, data) {
   return "easy";
 }
 var TAB_LABELS = {
-  all: "All",
-  new: "New",
-  again: "Again",
-  hard: "Hard",
-  good: "Good",
-  easy: "Easy"
+  get all() {
+    return tr("All", "Alle");
+  },
+  get new() {
+    return tr("New", "Neu");
+  },
+  get again() {
+    return tr("Again", "Wieder");
+  },
+  get hard() {
+    return tr("Hard", "Schwer");
+  },
+  get good() {
+    return tr("Good", "Gut");
+  },
+  get easy() {
+    return tr("Easy", "Einfach");
+  }
 };
 var TAB_COLORS = {
   all: "",
@@ -1330,11 +1363,11 @@ var BrowseModal = class extends import_obsidian3.Modal {
     const counts = { all: all.length, new: 0, again: 0, hard: 0, good: 0, easy: 0 };
     for (const c of all)
       counts[c.tab]++;
-    contentEl.createEl("h2", { text: "Flashcards", cls: "remnote-browse-title" });
+    contentEl.createEl("h2", { text: tr("Flashcards", "Karteikarten"), cls: "remnote-browse-title" });
     const searchRow = contentEl.createDiv("remnote-browse-search-row");
     const searchInput = searchRow.createEl("input", {
       type: "text",
-      placeholder: "Search...",
+      placeholder: tr("Search...", "Suchen..."),
       cls: "remnote-browse-search"
     });
     searchInput.value = this.searchQuery;
@@ -1371,7 +1404,7 @@ var BrowseModal = class extends import_obsidian3.Modal {
       return true;
     });
     if (filtered.length === 0) {
-      container.createEl("p", { text: "No cards found.", cls: "remnote-browse-empty" });
+      container.createEl("p", { text: tr("No cards found.", "Keine Karten gefunden."), cls: "remnote-browse-empty" });
       return;
     }
     for (const { card, tab, record } of filtered) {
@@ -1392,10 +1425,10 @@ var BrowseModal = class extends import_obsidian3.Modal {
         meta.createEl("span", {
           text: `\u21BB ${record.interval}d`,
           cls: "remnote-browse-interval",
-          title: `Next review: ${record.dueDate}`
+          title: tr(`Next review: ${record.dueDate}`, `N\xE4chste Wiederholung: ${record.dueDate}`)
         });
       }
-      const srcBtn = meta.createEl("button", { cls: "remnote-btn-source remnote-browse-src-btn", title: "Open in note" });
+      const srcBtn = meta.createEl("button", { cls: "remnote-btn-source remnote-browse-src-btn", title: tr("Open in note", "In Notiz \xF6ffnen") });
       srcBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>`;
       srcBtn.onclick = (e) => {
         e.stopPropagation();
@@ -1416,7 +1449,7 @@ var BrowseModal = class extends import_obsidian3.Modal {
         import_obsidian3.MarkdownRenderer.render(this.app, card.back, backEl, card.filePath, this.plugin);
         if (record) {
           const statsEl = row.createDiv("remnote-browse-stats");
-          statsEl.innerHTML = `<span>Repetitions: <b>${record.repetitions}</b></span><span>Interval: <b>${record.interval} days</b></span><span>Ease: <b>${record.easeFactor.toFixed(2)}</b></span><span>Due: <b>${record.dueDate}</b></span>`;
+          statsEl.innerHTML = tr(`<span>Repetitions: <b>${record.repetitions}</b></span>`, `<span>Wiederholungen: <b>${record.repetitions}</b></span>`) + tr(`<span>Interval: <b>${record.interval} days</b></span>`, `<span>Intervall: <b>${record.interval} Tage</b></span>`) + `<span>Ease: <b>${record.easeFactor.toFixed(2)}</b></span>` + tr(`<span>Due: <b>${record.dueDate}</b></span>`, `<span>F\xE4llig: <b>${record.dueDate}</b></span>`);
         }
       }
     }
@@ -1424,7 +1457,7 @@ var BrowseModal = class extends import_obsidian3.Modal {
   async openSource(card) {
     const file = this.app.vault.getAbstractFileByPath(card.filePath);
     if (!(file instanceof import_obsidian3.TFile)) {
-      new import_obsidian3.Notice("File not found: " + card.filePath);
+      new import_obsidian3.Notice(tr("File not found: ", "Datei nicht gefunden: ") + card.filePath);
       return;
     }
     this.close();
@@ -1494,15 +1527,15 @@ var ExamGroupModal = class extends import_obsidian5.Modal {
   onOpen() {
     const { contentEl } = this;
     contentEl.addClass("remnote-group-modal");
-    contentEl.createEl("h3", { text: "Edit exam group" });
-    new import_obsidian5.Setting(contentEl).setName("Name").setDesc("z.B. 'Fruit Growing exam'").addText(
+    contentEl.createEl("h3", { text: tr("Edit exam group", "Pr\xFCfungsgruppe bearbeiten") });
+    new import_obsidian5.Setting(contentEl).setName("Name").setDesc(tr("z.B. 'Fruit Growing exam'", "z.B. 'Obstbau Klausur'")).addText(
       (t) => t.setValue(this.group.name).onChange((v) => this.group.name = v)
     );
-    new import_obsidian5.Setting(contentEl).setName("Exam date").setDesc("Format: YYYY-MM-DD").addText(
+    new import_obsidian5.Setting(contentEl).setName(tr("Exam date", "Pr\xFCfungsdatum")).setDesc("Format: YYYY-MM-DD").addText(
       (t) => t.setPlaceholder("2026-07-15").setValue(this.group.examDate).onChange((v) => this.group.examDate = v)
     );
-    new import_obsidian5.Setting(contentEl).setName("Linked paths").setDesc(
-      "One note or folder per line.\nFolder: 'Sources/Lecture Notes/Agriculture/'\nNote: 'Sources/Lecture Notes/Agriculture/Fruit Growing.md'"
+    new import_obsidian5.Setting(contentEl).setName(tr("Linked paths", "Verkn\xFCpfte Pfade")).setDesc(
+      tr("One note or folder per line.\n", "Eine Notiz oder ein Ordner pro Zeile.\n") + tr("Folder: 'Sources/Lecture Notes/Agriculture/'\n", "Ordner: 'Sources/VL Notizen/Agrarwissenschaften/'\n") + tr("Note: 'Sources/Lecture Notes/Agriculture/Fruit Growing.md'", "Notiz: 'Sources/VL Notizen/Agrarwissenschaften/Obstbau SS2026.md'")
     ).addTextArea((ta) => {
       ta.setValue(this.group.paths.join("\n"));
       ta.inputEl.rows = 5;
@@ -1512,9 +1545,9 @@ var ExamGroupModal = class extends import_obsidian5.Modal {
       });
     });
     new import_obsidian5.Setting(contentEl).addButton(
-      (btn) => btn.setButtonText("Save").setCta().onClick(() => {
+      (btn) => btn.setButtonText(tr("Save", "Speichern")).setCta().onClick(() => {
         if (!this.group.name) {
-          new import_obsidian5.Notice("Please enter a name.");
+          new import_obsidian5.Notice(tr("Please enter a name.", "Bitte einen Namen eingeben."));
           return;
         }
         this.onSave(this.group);
@@ -1534,50 +1567,60 @@ var RemNoteSettingsTab = class extends import_obsidian5.PluginSettingTab {
   display() {
     const { containerEl } = this;
     containerEl.empty();
-    containerEl.createEl("h2", { text: "RemNote Flashcards \u2014 Settings" });
+    containerEl.createEl("h2", { text: tr("RemNote Flashcards \u2014 Settings", "RemNote Flashcards \u2014 Einstellungen") });
+    new import_obsidian5.Setting(containerEl).setName("Language / Sprache").setDesc(tr(
+      "Automatic follows Obsidian's display language. The plugin reloads after a change.",
+      "Automatisch folgt der Anzeigesprache von Obsidian. Nach einer \xC4nderung l\xE4dt das Plugin neu."
+    )).addDropdown(
+      (dd) => dd.addOption("auto", tr("Automatic", "Automatisch")).addOption("en", "English").addOption("de", "Deutsch").setValue(this.plugin.pluginData.settings.language).onChange(async (value) => {
+        this.plugin.pluginData.settings.language = value;
+        await this.plugin.savePluginData();
+        await reloadPlugin(this.plugin);
+      })
+    );
     containerEl.createEl("h3", { text: "Plugin-Update" });
     const currentVersion = this.plugin.manifest.version;
-    const updateSetting = new import_obsidian5.Setting(containerEl).setName(`Current version: v${currentVersion}`).setDesc("Checks GitHub for new releases and installs them directly.");
+    const updateSetting = new import_obsidian5.Setting(containerEl).setName(tr(`Current version: v${currentVersion}`, `Aktuelle Version: v${currentVersion}`)).setDesc(tr("Checks GitHub for new releases and installs them directly.", "Pr\xFCft GitHub auf neue Releases und installiert sie direkt."));
     let checkBtn;
     updateSetting.addButton((btn) => {
       checkBtn = btn;
-      btn.setButtonText("Check for updates").onClick(async () => {
-        btn.setButtonText("Checking\u2026").setDisabled(true);
+      btn.setButtonText(tr("Check for updates", "Auf Updates pr\xFCfen")).onClick(async () => {
+        btn.setButtonText(tr("Checking\u2026", "Pr\xFCfe\u2026")).setDisabled(true);
         try {
           const result = await checkForUpdate(currentVersion);
           if (!result.hasUpdate) {
-            btn.setButtonText(`\u2713 Up to date (v${currentVersion})`).setDisabled(false);
-            new import_obsidian5.Notice("No update available \u2014 you have the latest version.", 4e3);
+            btn.setButtonText(tr(`\u2713 Up to date (v${currentVersion})`, `\u2713 Aktuell (v${currentVersion})`)).setDisabled(false);
+            new import_obsidian5.Notice(tr("No update available \u2014 you have the latest version.", "Kein Update verf\xFCgbar \u2014 du hast die neueste Version."), 4e3);
             return;
           }
-          btn.setButtonText(`\u2B07 v${result.latestVersion} install`).setDisabled(false);
+          btn.setButtonText(tr(`\u2B07 v${result.latestVersion} install`, `\u2B07 v${result.latestVersion} installieren`)).setDisabled(false);
           btn.setCta();
           updateSetting.setDesc(
-            `New version v${result.latestVersion} available! Click the button to install \u2014 Obsidian then reloads the plugin.`
+            tr(`New version v${result.latestVersion} available! `, `Neue Version v${result.latestVersion} verf\xFCgbar! `) + tr(`Click the button to install \u2014 Obsidian then reloads the plugin.`, `Klick auf den Button um zu installieren \u2014 Obsidian l\xE4dt das Plugin danach neu.`)
           );
           btn.onClick(async () => {
-            btn.setButtonText("Installing\u2026").setDisabled(true);
+            btn.setButtonText(tr("Installing\u2026", "Installiere\u2026")).setDisabled(true);
             try {
               await downloadAndInstall(this.plugin, result.assets);
-              new import_obsidian5.Notice(`\u2713 v${result.latestVersion} installed \u2014 reloading plugin\u2026`, 3e3);
+              new import_obsidian5.Notice(tr(`\u2713 v${result.latestVersion} installed \u2014 reloading plugin\u2026`, `\u2713 v${result.latestVersion} installiert \u2014 Plugin wird neu geladen\u2026`), 3e3);
               setTimeout(() => reloadPlugin(this.plugin), 1e3);
             } catch (e) {
-              new import_obsidian5.Notice("\u2717 Update failed: " + e.message, 8e3);
-              btn.setButtonText(`\u2B07 v${result.latestVersion} install`).setDisabled(false);
+              new import_obsidian5.Notice(tr("\u2717 Update failed: ", "\u2717 Update fehlgeschlagen: ") + e.message, 8e3);
+              btn.setButtonText(tr(`\u2B07 v${result.latestVersion} install`, `\u2B07 v${result.latestVersion} installieren`)).setDisabled(false);
             }
           });
         } catch (e) {
-          new import_obsidian5.Notice("\u2717 Connection error: " + e.message, 8e3);
-          btn.setButtonText("Check for updates").setDisabled(false);
+          new import_obsidian5.Notice(tr("\u2717 Connection error: ", "\u2717 Verbindungsfehler: ") + e.message, 8e3);
+          btn.setButtonText(tr("Check for updates", "Auf Updates pr\xFCfen")).setDisabled(false);
         }
       });
     });
-    containerEl.createEl("h3", { text: "Exams" });
+    containerEl.createEl("h3", { text: tr("Exams", "Pr\xFCfungen") });
     const groups = this.plugin.pluginData.settings.examGroups;
     const groupsContainer = containerEl.createDiv("remnote-settings-groups");
     this.renderGroupList(groupsContainer);
-    new import_obsidian5.Setting(containerEl).setName("Add new exam").setDesc("Create an exam group and link it to notes or folders.").addButton(
-      (btn) => btn.setButtonText("+ Add").onClick(() => {
+    new import_obsidian5.Setting(containerEl).setName(tr("Add new exam", "Neue Pr\xFCfung hinzuf\xFCgen")).setDesc(tr("Create an exam group and link it to notes or folders.", "Erstelle eine Pr\xFCfungsgruppe und verkn\xFCpfe sie mit Notizen oder Ordnern.")).addButton(
+      (btn) => btn.setButtonText(tr("+ Add", "+ Hinzuf\xFCgen")).onClick(() => {
         const newGroup = {
           id: Date.now().toString(),
           name: "",
@@ -1591,23 +1634,23 @@ var RemNoteSettingsTab = class extends import_obsidian5.PluginSettingTab {
         }).open();
       })
     );
-    new import_obsidian5.Setting(containerEl).setName("New cards per day (fallback)").setDesc("Used when a card has no exam date.").addSlider(
+    new import_obsidian5.Setting(containerEl).setName(tr("New cards per day (fallback)", "Neue Karten pro Tag (Fallback)")).setDesc(tr("Used when a card has no exam date.", "Wird verwendet, wenn kein Pr\xFCfungsdatum f\xFCr eine Karte gesetzt ist.")).addSlider(
       (slider) => slider.setLimits(5, 100, 5).setValue(this.plugin.pluginData.settings.newCardsPerDay).setDynamicTooltip().onChange(async (value) => {
         this.plugin.pluginData.settings.newCardsPerDay = value;
         await this.plugin.savePluginData();
       })
     );
-    new import_obsidian5.Setting(containerEl).setName("Daily reminder").setDesc("Shows a notification on startup when cards are due.").addToggle(
+    new import_obsidian5.Setting(containerEl).setName(tr("Daily reminder", "T\xE4gliche Erinnerung")).setDesc(tr("Shows a notification on startup when cards are due.", "Zeigt beim Start eine Benachrichtigung, wenn Karten f\xE4llig sind.")).addToggle(
       (toggle) => toggle.setValue(this.plugin.pluginData.settings.dailyReminderEnabled).onChange(async (value) => {
         this.plugin.pluginData.settings.dailyReminderEnabled = value;
         await this.plugin.savePluginData();
       })
     );
-    containerEl.createEl("h3", { text: "Scan folders" });
-    new import_obsidian5.Setting(containerEl).setName("Flashcard folders").setDesc(
-      "Only these folders are scanned for :: and ::: cards. One folder per line. Leave empty = whole vault.\nExample: Sources"
+    containerEl.createEl("h3", { text: tr("Scan folders", "Scan-Ordner") });
+    new import_obsidian5.Setting(containerEl).setName(tr("Flashcard folders", "Ordner f\xFCr Karteikarten")).setDesc(
+      tr("Only these folders are scanned for :: and ::: cards. ", "Nur diese Ordner werden nach :: und ::: Karten abgesucht. ") + tr("One folder per line. Leave empty = whole vault.\n", "Ein Ordner pro Zeile. Leer lassen = ganzer Vault.\n") + tr("Example: Sources", "Beispiel: Sources")
     ).addTextArea((ta) => {
-      ta.setPlaceholder("Sources\nSources/Lecture Notes");
+      ta.setPlaceholder(tr("Sources\nSources/Lecture Notes", "Sources\nSources/VL Notizen"));
       ta.setValue(this.plugin.pluginData.settings.scanFolders.join("\n"));
       ta.inputEl.rows = 4;
       ta.inputEl.style.width = "100%";
@@ -1619,30 +1662,30 @@ var RemNoteSettingsTab = class extends import_obsidian5.PluginSettingTab {
       });
     });
     containerEl.createEl("h3", { text: "PDF Panel" });
-    new import_obsidian5.Setting(containerEl).setName("Target folder for imported PDFs").setDesc(
-      "PDFs imported via drag & drop are saved here in the vault.\nIf your vault is synced (OneDrive, iCloud, Obsidian Sync), imported PDFs reach all devices automatically."
+    new import_obsidian5.Setting(containerEl).setName(tr("Target folder for imported PDFs", "Zielordner f\xFCr importierte PDFs")).setDesc(
+      tr("PDFs imported via drag & drop are saved here in the vault.\n", "PDFs die per Drag & Drop importiert werden, landen hier im Vault.\n") + tr("If your vault is synced (OneDrive, iCloud, Obsidian Sync), imported PDFs reach all devices automatically.", "Falls dein Vault synchronisiert wird (OneDrive, iCloud, Obsidian Sync), landen importierte PDFs automatisch auf allen Ger\xE4ten.")
     ).addText(
       (text) => text.setPlaceholder("Attachments/PDFs").setValue(this.plugin.pluginData.settings.pdfAttachmentFolder).onChange(async (value) => {
         this.plugin.pluginData.settings.pdfAttachmentFolder = value || "Attachments/PDFs";
         await this.plugin.savePluginData();
       })
     );
-    containerEl.createEl("h3", { text: "Card syntax" });
-    new import_obsidian5.Setting(containerEl).setName("Basic card separator").setDesc("Default: ::  \u2192  Question :: Answer").addText(
+    containerEl.createEl("h3", { text: tr("Card syntax", "Karten-Syntax") });
+    new import_obsidian5.Setting(containerEl).setName(tr("Basic card separator", "Basic-Karte Trennzeichen")).setDesc(tr("Default: ::  \u2192  Question :: Answer", "Standard: ::  \u2192  Frage :: Antwort")).addText(
       (text) => text.setValue(this.plugin.pluginData.settings.cardSyntaxBasic).onChange(async (value) => {
         this.plugin.pluginData.settings.cardSyntaxBasic = value || "::";
         await this.plugin.savePluginData();
       })
     );
-    new import_obsidian5.Setting(containerEl).setName("Dropdown card separator").setDesc("Default: :::  \u2192  Term ::: Definition").addText(
+    new import_obsidian5.Setting(containerEl).setName(tr("Dropdown card separator", "Dropdown-Karte Trennzeichen")).setDesc(tr("Default: :::  \u2192  Term ::: Definition", "Standard: :::  \u2192  Begriff ::: Definition")).addText(
       (text) => text.setValue(this.plugin.pluginData.settings.cardSyntaxDropdown).onChange(async (value) => {
         this.plugin.pluginData.settings.cardSyntaxDropdown = value || ":::";
         await this.plugin.savePluginData();
       })
     );
     containerEl.createEl("h3", { text: "AI" });
-    new import_obsidian5.Setting(containerEl).setName("Enable AI").setDesc(
-      "Enables two features:\n1. Command 'AI: Generate answer' while writing (Ctrl+P)\n2. '\u2726 Explain' button after flipping a card"
+    new import_obsidian5.Setting(containerEl).setName(tr("Enable AI", "AI aktivieren")).setDesc(
+      tr("Enables two features:\n", "Aktiviert zwei Funktionen:\n") + tr("1. Command 'AI: Generate answer' while writing (Ctrl+P)\n", "1. Command 'AI Antwort generieren' beim Schreiben (Strg+P)\n") + tr("2. '\u2726 Explain' button after flipping a card", "2. '\u2726 Erkl\xE4ren'-Button nach dem Umdrehen einer Karte")
     ).addToggle(
       (toggle) => toggle.setValue(this.plugin.pluginData.settings.aiEnabled).onChange(async (value) => {
         this.plugin.pluginData.settings.aiEnabled = value;
@@ -1650,7 +1693,7 @@ var RemNoteSettingsTab = class extends import_obsidian5.PluginSettingTab {
       })
     );
     const presets = {
-      "\u{1F5A5}\uFE0F Ollama (local)": {
+      [tr("\u{1F5A5}\uFE0F Ollama (local)", "\u{1F5A5}\uFE0F Ollama (lokal)")]: {
         url: "http://localhost:11434/v1",
         model: "llama3.2",
         keyHint: "ollama"
@@ -1658,7 +1701,7 @@ var RemNoteSettingsTab = class extends import_obsidian5.PluginSettingTab {
       "\u26A1 NVIDIA NIM": {
         url: "https://integrate.api.nvidia.com/v1",
         model: "meta/llama-3.1-8b-instruct",
-        keyHint: "nvapi-\u2026 (free at build.nvidia.com)"
+        keyHint: tr("nvapi-\u2026 (free at build.nvidia.com)", "nvapi-\u2026 (kostenlos auf build.nvidia.com)")
       },
       "\u2601\uFE0F OpenAI": {
         url: "https://api.openai.com/v1",
@@ -1668,13 +1711,13 @@ var RemNoteSettingsTab = class extends import_obsidian5.PluginSettingTab {
       "\u{1F500} OpenRouter": {
         url: "https://openrouter.ai/api/v1",
         model: "meta-llama/llama-3.1-8b-instruct:free",
-        keyHint: "sk-or-\u2026 (openrouter.ai \u2014 has free models)"
+        keyHint: tr("sk-or-\u2026 (openrouter.ai \u2014 has free models)", "sk-or-\u2026 (openrouter.ai \u2014 hat kostenlose Modelle)")
       }
     };
     let urlInputRef = null;
     let modelInputRef = null;
     let keyHintEl = null;
-    const presetSetting = new import_obsidian5.Setting(containerEl).setName("Provider Preset").setDesc("Quick select \u2014 fills in URL and model. Enter the API key separately.");
+    const presetSetting = new import_obsidian5.Setting(containerEl).setName("Provider Preset").setDesc(tr("Quick select \u2014 fills in URL and model. Enter the API key separately.", "Schnellauswahl \u2014 f\xFCllt URL und Modell aus. API Key separat eintragen."));
     for (const [label, preset] of Object.entries(presets)) {
       presetSetting.addButton(
         (btn) => btn.setButtonText(label).onClick(async () => {
@@ -1686,35 +1729,35 @@ var RemNoteSettingsTab = class extends import_obsidian5.PluginSettingTab {
           if (modelInputRef)
             modelInputRef.value = preset.model;
           if (keyHintEl)
-            keyHintEl.textContent = `Key format: ${preset.keyHint}`;
-          new import_obsidian5.Notice(`\u2713 ${label} loaded`, 2e3);
+            keyHintEl.textContent = tr(`Key format: ${preset.keyHint}`, `Key-Format: ${preset.keyHint}`);
+          new import_obsidian5.Notice(tr(`\u2713 ${label} loaded`, `\u2713 ${label} geladen`), 2e3);
         })
       );
     }
-    new import_obsidian5.Setting(containerEl).setName("Base URL").setDesc("OpenAI-compatible API endpoint.").addText((text) => {
+    new import_obsidian5.Setting(containerEl).setName("Base URL").setDesc(tr("OpenAI-compatible API endpoint.", "OpenAI-kompatibler API-Endpunkt.")).addText((text) => {
       urlInputRef = text.inputEl;
       text.setValue(this.plugin.pluginData.settings.aiBaseUrl).onChange(async (value) => {
         this.plugin.pluginData.settings.aiBaseUrl = value;
         await this.plugin.savePluginData();
       });
     });
-    const keySetting = new import_obsidian5.Setting(containerEl).setName("API Key").setDesc("For Ollama: 'ollama'. For cloud providers: your personal key.");
+    const keySetting = new import_obsidian5.Setting(containerEl).setName("API Key").setDesc(tr("For Ollama: 'ollama'. For cloud providers: your personal key.", "F\xFCr Ollama: 'ollama'. F\xFCr Cloud-Provider: dein pers\xF6nlicher Key."));
     keyHintEl = keySetting.descEl.createEl("span", { cls: "remnote-key-hint" });
     keySetting.addText((text) => {
       text.inputEl.type = "password";
-      text.setPlaceholder("Enter API key\u2026").setValue(this.plugin.pluginData.settings.aiApiKey).onChange(async (value) => {
+      text.setPlaceholder(tr("Enter API key\u2026", "API Key eingeben\u2026")).setValue(this.plugin.pluginData.settings.aiApiKey).onChange(async (value) => {
         this.plugin.pluginData.settings.aiApiKey = value;
         await this.plugin.savePluginData();
       });
     });
-    new import_obsidian5.Setting(containerEl).setName("Model").setDesc("Model name exactly as the provider expects it.").addText((text) => {
+    new import_obsidian5.Setting(containerEl).setName(tr("Model", "Modell")).setDesc(tr("Model name exactly as the provider expects it.", "Modellname exakt wie vom Provider erwartet.")).addText((text) => {
       modelInputRef = text.inputEl;
       text.setValue(this.plugin.pluginData.settings.aiModel).onChange(async (value) => {
         this.plugin.pluginData.settings.aiModel = value;
         await this.plugin.savePluginData();
       });
     });
-    new import_obsidian5.Setting(containerEl).setName("Test connection").setDesc("Sends a short test question \u2014 confirms that key, URL and model are correct.").addButton(
+    new import_obsidian5.Setting(containerEl).setName(tr("Test connection", "Verbindung testen")).setDesc(tr("Sends a short test question \u2014 confirms that key, URL and model are correct.", "Sendet eine kurze Testfrage \u2014 best\xE4tigt dass Key, URL und Modell korrekt sind.")).addButton(
       (btn) => btn.setButtonText("Test").setCta().onClick(async () => {
         const tmpSettings = { ...this.plugin.pluginData.settings, aiEnabled: true };
         try {
@@ -1725,7 +1768,7 @@ var RemNoteSettingsTab = class extends import_obsidian5.PluginSettingTab {
           );
           new import_obsidian5.Notice("\u2713 AI OK: " + result.slice(0, 120), 6e3);
         } catch (e) {
-          new import_obsidian5.Notice("\u2717 AI error: " + e.message, 8e3);
+          new import_obsidian5.Notice(tr("\u2717 AI error: ", "\u2717 AI Fehler: ") + e.message, 8e3);
         }
       })
     );
@@ -1735,7 +1778,7 @@ var RemNoteSettingsTab = class extends import_obsidian5.PluginSettingTab {
     const groups = this.plugin.pluginData.settings.examGroups;
     if (groups.length === 0) {
       container.createEl("p", {
-        text: "No exams created yet.",
+        text: tr("No exams created yet.", "Noch keine Pr\xFCfungen angelegt."),
         cls: "remnote-settings-empty"
       });
       return;
@@ -1745,15 +1788,15 @@ var RemNoteSettingsTab = class extends import_obsidian5.PluginSettingTab {
       const info = row.createDiv("remnote-settings-group-info");
       info.createEl("span", { text: group.name, cls: "remnote-settings-group-name" });
       info.createEl("span", {
-        text: group.examDate ? `  \u{1F4C5} ${group.examDate}` : "  (no date)",
+        text: group.examDate ? `  \u{1F4C5} ${group.examDate}` : tr("  (no date)", "  (kein Datum)"),
         cls: "remnote-settings-group-date"
       });
       info.createEl("span", {
-        text: `  ${group.paths.length} path(s)`,
+        text: tr(`  ${group.paths.length} path(s)`, `  ${group.paths.length} Pfad(e)`),
         cls: "remnote-settings-group-paths"
       });
       const actions = row.createDiv("remnote-settings-group-actions");
-      const editBtn = actions.createEl("button", { text: "Edit", cls: "remnote-btn-small" });
+      const editBtn = actions.createEl("button", { text: tr("Edit", "Bearbeiten"), cls: "remnote-btn-small" });
       editBtn.onclick = () => {
         new ExamGroupModal(this.app, group, async (saved) => {
           const idx = this.plugin.pluginData.settings.examGroups.findIndex((g) => g.id === saved.id);
@@ -1787,11 +1830,11 @@ var PdfMultiSelectModal = class extends import_obsidian6.Modal {
   onOpen() {
     const { contentEl } = this;
     contentEl.addClass("remnote-pdf-multiselect-modal");
-    contentEl.createEl("h3", { text: "Add PDFs", cls: "remnote-pdf-modal-title" });
+    contentEl.createEl("h3", { text: tr("Add PDFs", "PDFs hinzuf\xFCgen"), cls: "remnote-pdf-modal-title" });
     const searchInput = contentEl.createEl("input", {
       type: "text",
       cls: "remnote-pdf-modal-search",
-      placeholder: "Search vault PDFs\u2026"
+      placeholder: tr("Search vault PDFs\u2026", "Vault-PDFs suchen\u2026")
     });
     const allPdfs = this.app.vault.getFiles().filter((f) => f.extension === "pdf");
     const listEl = contentEl.createDiv("remnote-pdf-modal-list");
@@ -1801,7 +1844,7 @@ var PdfMultiSelectModal = class extends import_obsidian6.Modal {
       const q = query.toLowerCase();
       const filtered = q ? allPdfs.filter((f) => f.path.toLowerCase().includes(q)) : allPdfs;
       if (filtered.length === 0) {
-        listEl.createEl("p", { text: "No PDFs found in the vault.", cls: "remnote-pdf-modal-empty" });
+        listEl.createEl("p", { text: tr("No PDFs found in the vault.", "Keine PDFs im Vault gefunden."), cls: "remnote-pdf-modal-empty" });
         return;
       }
       for (const pdf of filtered) {
@@ -1829,7 +1872,7 @@ var PdfMultiSelectModal = class extends import_obsidian6.Modal {
     renderList("");
     const uploadSection = contentEl.createDiv("remnote-pdf-modal-upload");
     const uploadBtn = uploadSection.createEl("button", {
-      text: "\u{1F4C1} Upload from device",
+      text: tr("\u{1F4C1} Upload from device", "\u{1F4C1} Vom Ger\xE4t hochladen"),
       cls: "remnote-btn"
     });
     const uploadLabel = uploadSection.createEl("span", {
@@ -1846,13 +1889,13 @@ var PdfMultiSelectModal = class extends import_obsidian6.Modal {
           return;
         for (let i = 0; i < input.files.length; i++)
           this.pendingDeviceFiles.push(input.files[i]);
-        uploadLabel.textContent = this.pendingDeviceFiles.length + " file(s) selected";
+        uploadLabel.textContent = this.pendingDeviceFiles.length + tr(" file(s) selected", " Datei(en) ausgew\xE4hlt");
       };
       input.click();
     };
     const btnRow = contentEl.createDiv("remnote-pdf-modal-actions");
-    const confirmBtn = btnRow.createEl("button", { text: "Add", cls: "remnote-btn remnote-btn-cta" });
-    const cancelBtn = btnRow.createEl("button", { text: "Cancel", cls: "remnote-btn" });
+    const confirmBtn = btnRow.createEl("button", { text: tr("Add", "Hinzuf\xFCgen"), cls: "remnote-btn remnote-btn-cta" });
+    const cancelBtn = btnRow.createEl("button", { text: tr("Cancel", "Abbrechen"), cls: "remnote-btn" });
     confirmBtn.onclick = () => {
       const chosen = allPdfs.filter((f) => this.selected.has(f.path));
       this.onConfirm(chosen, this.pendingDeviceFiles);
@@ -2038,17 +2081,17 @@ var PdfPanelView = class extends import_obsidian6.ItemView {
     const toolbar = contentEl.createDiv("remnote-pdf-toolbar");
     this.tabBar = toolbar.createDiv("remnote-pdf-tabs");
     const btnRow = toolbar.createDiv("remnote-pdf-btn-row");
-    const addBtn = btnRow.createEl("button", { cls: "remnote-pdf-btn", title: "Add PDF from vault" });
+    const addBtn = btnRow.createEl("button", { cls: "remnote-pdf-btn", title: tr("Add PDF from vault", "PDF aus Vault hinzuf\xFCgen") });
     addBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> PDF';
     addBtn.onclick = () => this.addPdfFromVault();
-    const delBtn = btnRow.createEl("button", { cls: "remnote-pdf-btn remnote-pdf-btn-danger", title: "Remove this PDF" });
+    const delBtn = btnRow.createEl("button", { cls: "remnote-pdf-btn remnote-pdf-btn-danger", title: tr("Remove this PDF", "Dieses PDF entfernen") });
     delBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>';
     delBtn.onclick = () => this.removeActivePdf();
     const navBar = contentEl.createDiv("remnote-pdf-nav");
-    const prevBtn = navBar.createEl("button", { cls: "remnote-pdf-nav-btn", title: "Previous page (Alt+\u2190)" });
+    const prevBtn = navBar.createEl("button", { cls: "remnote-pdf-nav-btn", title: tr("Previous page (Alt+\u2190)", "Vorherige Seite (Alt+\u2190)") });
     prevBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>';
     prevBtn.onclick = () => this.gotoPage(this.currentPage - 1);
-    navBar.createEl("span", { text: "Page", cls: "remnote-pdf-page-label" });
+    navBar.createEl("span", { text: tr("Page", "Seite"), cls: "remnote-pdf-page-label" });
     this.pageInput = navBar.createEl("input", { type: "number", cls: "remnote-pdf-page-input", value: "1" });
     this.pageInput.min = "1";
     this.pageInput.onchange = () => {
@@ -2060,18 +2103,18 @@ var PdfPanelView = class extends import_obsidian6.ItemView {
       if (e.key === "Enter")
         e.target.blur();
     };
-    const nextBtn = navBar.createEl("button", { cls: "remnote-pdf-nav-btn", title: "Next page (Alt+\u2192)" });
+    const nextBtn = navBar.createEl("button", { cls: "remnote-pdf-nav-btn", title: tr("Next page (Alt+\u2192)", "N\xE4chste Seite (Alt+\u2192)") });
     nextBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>';
     nextBtn.onclick = () => this.gotoPage(this.currentPage + 1);
     this.pdfNameEl = navBar.createEl("span", { cls: "remnote-pdf-name-display", text: "" });
     const quoteBtn = navBar.createEl("button", {
       cls: "remnote-pdf-btn remnote-pdf-btn-quote",
-      title: "Copy selected PDF text as a hidden page link (Alt+Q)\n1. Select text in the PDF \u2192 Ctrl+C\n2. Click this button\n3. Paste into your note \u2192 [[file.pdf#page=N|text]]"
+      title: tr("Copy selected PDF text as a hidden page link (Alt+Q)\n1. Select text in the PDF \u2192 Ctrl+C\n2. Click this button\n3. Paste into your note \u2192 [[file.pdf#page=N|text]]", "Markierten PDF-Text als versteckten Seitenlink kopieren (Alt+Q)\n1. Text im PDF markieren \u2192 Ctrl+C\n2. Diesen Button klicken\n3. In Notiz einf\xFCgen \u2192 [[datei.pdf#Seite=N|Text]]")
     });
-    quoteBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg> Quote';
+    quoteBtn.innerHTML = tr('<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg> Quote', '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg> Zitat');
     quoteBtn.onclick = () => this.copySelectionWithRef();
-    const linkBtn = navBar.createEl("button", { cls: "remnote-pdf-btn remnote-pdf-btn-link", title: "Insert [[pdf#page=N|*]] at the cursor (empty anchor)" });
-    linkBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg> Page';
+    const linkBtn = navBar.createEl("button", { cls: "remnote-pdf-btn remnote-pdf-btn-link", title: tr("Insert [[pdf#page=N|*]] at the cursor (empty anchor)", "[[pdf#page=N|*]] an Cursor einf\xFCgen (leerer Anker)") });
+    linkBtn.innerHTML = tr('<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg> Page', '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg> Seite');
     linkBtn.onclick = () => this.insertPageRef();
     this.registerDomEvent(document, "keydown", (e) => {
       if (!this.isVisible())
@@ -2095,7 +2138,7 @@ var PdfPanelView = class extends import_obsidian6.ItemView {
     this.statusEl = mainArea.createDiv("remnote-pdf-status");
     this.pdfContainer = mainArea.createDiv("remnote-pdf-container");
     this.dropOverlay = mainArea.createDiv("remnote-pdf-drop-overlay");
-    this.dropOverlay.innerHTML = '<div class="remnote-pdf-drop-icon">\u{1F4E5}</div><div class="remnote-pdf-drop-title">Drop PDF here</div><div class="remnote-pdf-drop-sub">Will be imported into the vault and linked</div>';
+    this.dropOverlay.innerHTML = '<div class="remnote-pdf-drop-icon">\u{1F4E5}</div>' + tr('<div class="remnote-pdf-drop-title">Drop PDF here</div>', '<div class="remnote-pdf-drop-title">PDF hier ablegen</div>') + tr('<div class="remnote-pdf-drop-sub">Will be imported into the vault and linked</div>', '<div class="remnote-pdf-drop-sub">Wird in Vault importiert und verkn\xFCpft</div>');
     if (!import_obsidian6.Platform.isMobile)
       this.attachDragDrop(mainArea);
     this.refreshTabs();
@@ -2109,7 +2152,7 @@ var PdfPanelView = class extends import_obsidian6.ItemView {
     this.tabBar.empty();
     if (this.pdfPaths.length === 0) {
       this.tabBar.createEl("span", {
-        text: this.notePath ? "No PDF \u2014 drag one in or click +" : "No note open",
+        text: this.notePath ? tr("No PDF \u2014 drag one in or click +", "Kein PDF \u2014 PDF reinziehen oder + klicken") : tr("No note open", "Keine Notiz ge\xF6ffnet"),
         cls: "remnote-pdf-no-pdf"
       });
       return;
@@ -2125,7 +2168,7 @@ var PdfPanelView = class extends import_obsidian6.ItemView {
       if (hasLeft) {
         const lb = wrapper.createEl("button", {
           cls: "remnote-pdf-sort-btn remnote-pdf-sort-left",
-          title: "Move left"
+          title: tr("Move left", "Nach links verschieben")
         });
         lb.textContent = "\u25C4";
         lb.onclick = (e) => {
@@ -2154,7 +2197,7 @@ var PdfPanelView = class extends import_obsidian6.ItemView {
       if (hasRight) {
         const rb = wrapper.createEl("button", {
           cls: "remnote-pdf-sort-btn remnote-pdf-sort-right",
-          title: "Move right"
+          title: tr("Move right", "Nach rechts verschieben")
         });
         rb.textContent = "\u25BA";
         rb.onclick = (e) => {
@@ -2192,7 +2235,7 @@ var PdfPanelView = class extends import_obsidian6.ItemView {
       this.statusEl.style.display = "flex";
       if (this.pdfNameEl)
         this.pdfNameEl.textContent = "";
-      this.statusEl.innerHTML = this.notePath ? '<div class="remnote-pdf-status-icon">\u{1F4C4}</div><div class="remnote-pdf-status-text">No PDF linked</div>' + (import_obsidian6.Platform.isMobile ? '<div class="remnote-pdf-status-sub">Tap \u201C+ PDF\u201D to add a PDF from your vault</div>' : '<div class="remnote-pdf-status-sub">Drag a PDF here from Windows Explorer<br>or use \u201C+ PDF\u201D to pick one from your vault</div>') : '<div class="remnote-pdf-status-icon">\u{1F4DD}</div><div class="remnote-pdf-status-text">No note open</div><div class="remnote-pdf-status-sub">Open a note to see its PDFs</div>';
+      this.statusEl.innerHTML = this.notePath ? '<div class="remnote-pdf-status-icon">\u{1F4C4}</div>' + tr('<div class="remnote-pdf-status-text">No PDF linked</div>', '<div class="remnote-pdf-status-text">Kein PDF verkn\xFCpft</div>') + (import_obsidian6.Platform.isMobile ? tr('<div class="remnote-pdf-status-sub">Tap \u201C+ PDF\u201D to add a PDF from your vault</div>', '<div class="remnote-pdf-status-sub">\u201E+ PDF\u201D antippen um ein PDF aus dem Vault hinzuzuf\xFCgen</div>') : tr('<div class="remnote-pdf-status-sub">Drag a PDF here from Windows Explorer<br>or use \u201C+ PDF\u201D to pick one from your vault</div>', '<div class="remnote-pdf-status-sub">PDF aus Windows Explorer hier reinziehen<br>oder \u201E+ PDF\u201D f\xFCr ein PDF aus dem Vault</div>')) : '<div class="remnote-pdf-status-icon">\u{1F4DD}</div>' + tr('<div class="remnote-pdf-status-text">No note open</div>', '<div class="remnote-pdf-status-text">Keine Notiz ge\xF6ffnet</div>') + tr('<div class="remnote-pdf-status-sub">Open a note to see its PDFs</div>', '<div class="remnote-pdf-status-sub">\xD6ffne eine Notiz um ihre PDFs anzuzeigen</div>');
       return;
     }
     this.pdfContainer.style.display = "block";
@@ -2206,10 +2249,10 @@ var PdfPanelView = class extends import_obsidian6.ItemView {
         return;
       }
       this.renderRetry = 0;
-      new import_obsidian6.Notice("PDF not found in the vault: " + storedPath, 5e3);
+      new import_obsidian6.Notice(tr("PDF not found in the vault: ", "PDF nicht im Vault gefunden: ") + storedPath, 5e3);
       this.pdfContainer.style.display = "none";
       this.statusEl.style.display = "flex";
-      this.statusEl.innerHTML = '<div class="remnote-pdf-status-icon">\u26A0\uFE0F</div><div class="remnote-pdf-status-text">PDF not found</div><div class="remnote-pdf-status-sub">' + storedPath + (import_obsidian6.Platform.isMobile ? "<br><br>Not synced yet?<br>Remotely Save \u2192 Sync Now" : "") + "</div>";
+      this.statusEl.innerHTML = '<div class="remnote-pdf-status-icon">\u26A0\uFE0F</div>' + tr('<div class="remnote-pdf-status-text">PDF not found</div>', '<div class="remnote-pdf-status-text">PDF nicht gefunden</div>') + '<div class="remnote-pdf-status-sub">' + storedPath + (import_obsidian6.Platform.isMobile ? tr("<br><br>Not synced yet?<br>Remotely Save \u2192 Sync Now", "<br><br>Noch nicht synchronisiert?<br>Remotely Save \u2192 Sync Now") : "") + "</div>";
       return;
     }
     this.renderRetry = 0;
@@ -2264,7 +2307,7 @@ var PdfPanelView = class extends import_obsidian6.ItemView {
   insertPageRef() {
     var _a;
     if (this.pdfPaths.length === 0) {
-      new import_obsidian6.Notice("No active PDF.");
+      new import_obsidian6.Notice(tr("No active PDF.", "Kein PDF aktiv."));
       return;
     }
     const pdfName = (_a = this.pdfPaths[this.activeIdx].split("/").pop()) != null ? _a : "";
@@ -2272,16 +2315,16 @@ var PdfPanelView = class extends import_obsidian6.ItemView {
     const view = this.app.workspace.getActiveViewOfType(import_obsidian6.MarkdownView);
     if (view == null ? void 0 : view.editor) {
       view.editor.replaceRange(ref, view.editor.getCursor());
-      new import_obsidian6.Notice("\u2713 Reference inserted: " + ref, 2e3);
+      new import_obsidian6.Notice(tr("\u2713 Reference inserted: ", "\u2713 Referenz eingef\xFCgt: ") + ref, 2e3);
     } else {
-      navigator.clipboard.writeText(ref).then(() => new import_obsidian6.Notice("Reference copied: " + ref, 3e3));
+      navigator.clipboard.writeText(ref).then(() => new import_obsidian6.Notice(tr("Reference copied: ", "Referenz kopiert: ") + ref, 3e3));
     }
   }
   // ── Copy selected PDF text as [[pdf#page=N|text]] (Alt+Q) ────────────────
   async copySelectionWithRef() {
     var _a;
     if (this.pdfPaths.length === 0) {
-      new import_obsidian6.Notice("No active PDF.");
+      new import_obsidian6.Notice(tr("No active PDF.", "Kein PDF aktiv."));
       return;
     }
     let selectedText = "";
@@ -2289,14 +2332,14 @@ var PdfPanelView = class extends import_obsidian6.ItemView {
       selectedText = (await navigator.clipboard.readText()).trim();
     } catch (e) {
       new import_obsidian6.Notice(
-        "Clipboard access denied.\nSelect text in the PDF \u2192 Ctrl+C \u2192 then click this button.",
+        tr("Clipboard access denied.\nSelect text in the PDF \u2192 Ctrl+C \u2192 then click this button.", "Clipboard-Zugriff verweigert.\nMarkiere Text im PDF \u2192 Ctrl+C \u2192 dann diesen Button klicken."),
         5e3
       );
       return;
     }
     if (!selectedText) {
       new import_obsidian6.Notice(
-        "The clipboard is empty.\nSelect text in the PDF first and press Ctrl+C.",
+        tr("The clipboard is empty.\nSelect text in the PDF first and press Ctrl+C.", "Zwischenablage ist leer.\nMarkiere zuerst Text im PDF und dr\xFCcke Ctrl+C."),
         4e3
       );
       return;
@@ -2305,9 +2348,9 @@ var PdfPanelView = class extends import_obsidian6.ItemView {
     const ref = "[[" + pdfName + "#page=" + this.currentPage + "|" + selectedText + "]]";
     try {
       await navigator.clipboard.writeText(ref);
-      new import_obsidian6.Notice("\u2713 Quote copied (page " + this.currentPage + ") \u2014 now paste it into your note", 3e3);
+      new import_obsidian6.Notice(tr("\u2713 Quote copied (page ", "\u2713 Zitat kopiert (Seite ") + this.currentPage + tr(") \u2014 now paste it into your note", ") \u2014 jetzt in Notiz einf\xFCgen"), 3e3);
     } catch (e) {
-      new import_obsidian6.Notice("Clipboard write access denied.", 3e3);
+      new import_obsidian6.Notice(tr("Clipboard write access denied.", "Clipboard-Schreibzugriff verweigert."), 3e3);
     }
   }
   // ── Public: jump to a specific PDF + page ─────────────────────────────────
@@ -2384,7 +2427,7 @@ var PdfPanelView = class extends import_obsidian6.ItemView {
   async importDroppedPdf(file) {
     var _a, _b, _c;
     if (!this.notePath) {
-      new import_obsidian6.Notice("No note open.");
+      new import_obsidian6.Notice(tr("No note open.", "Keine Notiz ge\xF6ffnet."));
       return;
     }
     const fileName = file.name;
@@ -2395,17 +2438,17 @@ var PdfPanelView = class extends import_obsidian6.ItemView {
     if (vaultBase && electronPath.startsWith(vaultBase)) {
       const rel = electronPath.slice(vaultBase.length).replace(/^\//, "");
       await this.linkPdf(rel);
-      new import_obsidian6.Notice('"' + fileName + '" is already in the vault \u2014 linked', 2e3);
+      new import_obsidian6.Notice('"' + fileName + tr('" is already in the vault \u2014 linked', '" ist bereits im Vault \u2014 verkn\xFCpft'), 2e3);
       return;
     }
     if (await this.app.vault.adapter.exists(destPath)) {
       await this.linkPdf(destPath);
-      new import_obsidian6.Notice('"' + fileName + '" already exists in the vault \u2014 linked', 2e3);
+      new import_obsidian6.Notice('"' + fileName + tr('" already exists in the vault \u2014 linked', '" existiert bereits im Vault \u2014 verkn\xFCpft'), 2e3);
       return;
     }
     if (!await this.app.vault.adapter.exists(folder))
       await this.app.vault.createFolder(folder);
-    const notice = new import_obsidian6.Notice('Importing "' + fileName + '"\u2026', 0);
+    const notice = new import_obsidian6.Notice(tr('Importing "', 'Importiere "') + fileName + '"\u2026', 0);
     try {
       await this.app.vault.adapter.writeBinary(destPath, await file.arrayBuffer());
       notice.hide();
@@ -2414,7 +2457,7 @@ var PdfPanelView = class extends import_obsidian6.ItemView {
       new import_obsidian6.Notice('\u2713 "' + fileName + '" \u2192 ' + destPath, 4e3);
     } catch (err) {
       notice.hide();
-      new import_obsidian6.Notice("Import failed: " + ((_c = err.message) != null ? _c : err), 5e3);
+      new import_obsidian6.Notice(tr("Import failed: ", "Import fehlgeschlagen: ") + ((_c = err.message) != null ? _c : err), 5e3);
     }
   }
   // ── Link a vault PDF to the current note ─────────────────────────────────
@@ -2439,7 +2482,7 @@ var PdfPanelView = class extends import_obsidian6.ItemView {
   // ── Manage linked PDFs ────────────────────────────────────────────────────
   addPdfFromVault() {
     if (!this.notePath) {
-      new import_obsidian6.Notice("No note open.");
+      new import_obsidian6.Notice(tr("No note open.", "Keine Notiz ge\xF6ffnet."));
       return;
     }
     new PdfMultiSelectModal(this.app, async (vaultFiles, deviceFiles) => {
@@ -2459,7 +2502,7 @@ var PdfPanelView = class extends import_obsidian6.ItemView {
     this.currentPage = 1;
     this.refreshTabs();
     this.renderPdf();
-    new import_obsidian6.Notice('"' + removed + '" removed', 2e3);
+    new import_obsidian6.Notice('"' + removed + tr('" removed', '" entfernt'), 2e3);
   }
   isVisible() {
     return this.leaf.view === this;
@@ -2482,45 +2525,46 @@ var RemNoteFlashcardsPlugin = class extends import_obsidian7.Plugin {
   }
   async onload() {
     await this.loadPluginData();
+    setLanguage(this.pluginData.settings.language);
     this.registerView(PDF_PANEL_VIEW_TYPE, (leaf) => new PdfPanelView(leaf, this));
     const ribbonIcon = this.addRibbonIcon("layers", "RemNote Flashcards", async () => {
       await this.openSessionPicker();
     });
     this.ribbonBadgeEl = ribbonIcon.createSpan("remnote-ribbon-badge");
-    this.addRibbonIcon("file-text", "Open PDF panel", () => this.openPdfPanel());
+    this.addRibbonIcon("file-text", tr("Open PDF panel", "PDF Panel \xF6ffnen"), () => this.openPdfPanel());
     this.addCommand({
       id: "open-session-picker",
-      name: "Start study session",
+      name: tr("Start study session", "Lernsitzung starten"),
       callback: () => this.openSessionPicker()
     });
     this.addCommand({
       id: "review-current-note",
-      name: "Study active note",
+      name: tr("Study active note", "Aktive Notiz lernen"),
       callback: () => this.reviewCurrentNote()
     });
     this.addCommand({
       id: "show-stats",
-      name: "Show statistics",
+      name: tr("Show statistics", "Statistiken anzeigen"),
       callback: () => this.showStats()
     });
     this.addCommand({
       id: "browse-cards",
-      name: "Browse flashcards",
+      name: tr("Browse flashcards", "Karteikarten durchsuchen"),
       callback: () => this.browseCards()
     });
     this.addCommand({
       id: "open-pdf-panel",
-      name: "Open PDF panel",
+      name: tr("Open PDF panel", "PDF Panel \xF6ffnen"),
       callback: () => this.openPdfPanel()
     });
     this.addCommand({
       id: "pdf-insert-page-ref",
-      name: "PDF: Insert page reference into note",
+      name: tr("PDF: Insert page reference into note", "PDF: Seitenreferenz in Notiz einf\xFCgen"),
       callback: () => this.pdfInsertRef()
     });
     this.addCommand({
       id: "ai-autofill-card",
-      name: "AI: Generate answer for the card on this line",
+      name: tr("AI: Generate answer for the card on this line", "AI: Antwort f\xFCr Karte auf dieser Zeile generieren"),
       editorCallback: async (editor) => {
         await this.aiAutofillCard(editor);
       }
@@ -2543,7 +2587,7 @@ var RemNoteFlashcardsPlugin = class extends import_obsidian7.Plugin {
             (f) => f.name === pdfRef || f.path === pdfRef || f.basename === pdfRef
           );
           if (!pdfFile) {
-            new import_obsidian7.Notice(`PDF not found: ${pdfRef}`);
+            new import_obsidian7.Notice(tr(`PDF not found: ${pdfRef}`, `PDF nicht gefunden: ${pdfRef}`));
             return;
           }
           await this.openPdfPanel();
@@ -2607,11 +2651,12 @@ var RemNoteFlashcardsPlugin = class extends import_obsidian7.Plugin {
         pdfLinks: (_c = raw.pdfLinks) != null ? _c : {},
         lastSession: (_d = raw.lastSession) != null ? _d : null
       };
+      setLanguage(this.pluginData.settings.language);
       const s = this.pluginData.settings;
       if (s.examDate && this.pluginData.settings.examGroups.length === 0) {
         this.pluginData.settings.examGroups = [{
           id: "migrated",
-          name: "Exam",
+          name: tr("Exam", "Pr\xFCfung"),
           examDate: s.examDate,
           paths: []
         }];
@@ -2721,12 +2766,13 @@ var RemNoteFlashcardsPlugin = class extends import_obsidian7.Plugin {
           const days = Math.max(0, Math.round(
             (new Date(next.examDate).getTime() - Date.now()) / 864e5
           ));
-          urgentMsg = ` \u2014 ${next.name} in ${days} days`;
+          urgentMsg = tr(` \u2014 ${next.name} in ${days} days`, ` \u2014 ${next.name} in ${days} Tagen`);
         }
       }
       new import_obsidian7.Notice(
-        `\u{1F4DA} RemNote Flashcards: ${due} cards due today${urgentMsg}.
-Click the cards icon in the sidebar.`,
+        tr(`\u{1F4DA} RemNote Flashcards: ${due} cards due today${urgentMsg}.
+Click the cards icon in the sidebar.`, `\u{1F4DA} RemNote Flashcards: ${due} Karten heute f\xE4llig${urgentMsg}.
+Klicke auf das Karten-Icon in der Sidebar.`),
         8e3
       );
     }
@@ -2740,13 +2786,13 @@ Click the cards icon in the sidebar.`,
   async reviewCurrentNote() {
     const activeFile = this.app.workspace.getActiveFile();
     if (!activeFile) {
-      new import_obsidian7.Notice("No active note open.");
+      new import_obsidian7.Notice(tr("No active note open.", "Keine aktive Notiz ge\xF6ffnet."));
       return;
     }
     await this.scanFile(activeFile);
     const cards = this.allCards.filter((c) => c.filePath === activeFile.path);
     if (cards.length === 0) {
-      new import_obsidian7.Notice("No flashcards in this note.\nUse :: or ::: to create some.");
+      new import_obsidian7.Notice(tr("No flashcards in this note.\nUse :: or ::: to create some.", "Keine Karteikarten in dieser Notiz.\nVerwende :: oder ::: zum Erstellen."));
       return;
     }
     new ReviewModal(this.app, this, cards, this.pluginData).open();
@@ -2761,19 +2807,25 @@ Click the cards icon in the sidebar.`,
           this.allCards.filter((c) => cardBelongsToGroup(c, g)),
           this.pluginData
         );
-        groupLines += `
-  ${g.name}: ${due} due / ${total} total`;
+        groupLines += tr(`
+  ${g.name}: ${due} due / ${total} total`, `
+  ${g.name}: ${due} f\xE4llig / ${total} gesamt`);
       }
     }
     new import_obsidian7.Notice(
       `\u{1F4CA} RemNote Flashcards
 
-Total: ${stats.total} cards
-\u2705 Learned: ${stats.learned}
-\u{1F534} Due: ${stats.due}
-\u{1F195} New: ${stats.unseen}` + (groupLines ? `
+` + tr(`Total: ${stats.total} cards
+`, `Gesamt: ${stats.total} Karten
+`) + tr(`\u2705 Learned: ${stats.learned}
+`, `\u2705 Gelernt: ${stats.learned}
+`) + tr(`\u{1F534} Due: ${stats.due}
+`, `\u{1F534} F\xE4llig: ${stats.due}
+`) + tr(`\u{1F195} New: ${stats.unseen}`, `\u{1F195} Neu: ${stats.unseen}`) + (groupLines ? tr(`
 
-By exam:${groupLines}` : ""),
+By exam:${groupLines}`, `
+
+Nach Pr\xFCfung:${groupLines}`) : ""),
       12e3
     );
   }
@@ -2796,7 +2848,7 @@ By exam:${groupLines}` : ""),
   pdfInsertRef() {
     const leaves = this.app.workspace.getLeavesOfType(PDF_PANEL_VIEW_TYPE);
     if (leaves.length === 0) {
-      new import_obsidian7.Notice("The PDF panel is not open. Open it first with 'Open PDF panel'.");
+      new import_obsidian7.Notice(tr("The PDF panel is not open. Open it first with 'Open PDF panel'.", "PDF Panel ist nicht ge\xF6ffnet. \xD6ffne es zuerst mit 'PDF Panel \xF6ffnen'."));
       return;
     }
     const view = leaves[0].view;
@@ -2805,7 +2857,7 @@ By exam:${groupLines}` : ""),
   // ── AI Autofill (while writing) ────────────────────────────
   async aiAutofillCard(editor) {
     if (!this.pluginData.settings.aiEnabled) {
-      new import_obsidian7.Notice("AI is not enabled. Please enable it in Settings \u2192 AI.");
+      new import_obsidian7.Notice(tr("AI is not enabled. Please enable it in Settings \u2192 AI.", "AI ist nicht aktiviert. Bitte in Einstellungen \u2192 AI aktivieren."));
       return;
     }
     const cursor = editor.getCursor();
@@ -2816,7 +2868,7 @@ By exam:${groupLines}` : ""),
     if (tripleIdx !== -1) {
       const after = lineText.slice(tripleIdx + 3).trim();
       if (after !== "") {
-        new import_obsidian7.Notice("This line already has an answer.");
+        new import_obsidian7.Notice(tr("This line already has an answer.", "Diese Zeile hat bereits eine Antwort."));
         return;
       }
       front = lineText.slice(0, tripleIdx).trim();
@@ -2826,7 +2878,7 @@ By exam:${groupLines}` : ""),
       if (basicIdx !== -1) {
         const after = lineText.slice(basicIdx + 2).trim();
         if (after !== "") {
-          new import_obsidian7.Notice("This line already has an answer.");
+          new import_obsidian7.Notice(tr("This line already has an answer.", "Diese Zeile hat bereits eine Antwort."));
           return;
         }
         front = lineText.slice(0, basicIdx).trim();
@@ -2834,15 +2886,15 @@ By exam:${groupLines}` : ""),
       }
     }
     if (!front) {
-      new import_obsidian7.Notice("No :: or ::: found on this line.\nExample: Question :: ");
+      new import_obsidian7.Notice(tr("No :: or ::: found on this line.\nExample: Question :: ", "Kein :: oder ::: auf dieser Zeile gefunden.\nBeispiel: Frage :: "));
       return;
     }
-    const notice = new import_obsidian7.Notice("\u2726 AI is generating an answer...", 0);
+    const notice = new import_obsidian7.Notice(tr("\u2726 AI is generating an answer...", "\u2726 AI generiert Antwort..."), 0);
     try {
       const answer = await aiGenerateAnswer(front, "", this.pluginData.settings);
       notice.hide();
       if (!answer) {
-        new import_obsidian7.Notice("The AI returned no answer.");
+        new import_obsidian7.Notice(tr("The AI returned no answer.", "AI hat keine Antwort zur\xFCckgegeben."));
         return;
       }
       editor.replaceRange(
@@ -2850,10 +2902,10 @@ By exam:${groupLines}` : ""),
         { line: cursor.line, ch: insertPos },
         { line: cursor.line, ch: insertPos }
       );
-      new import_obsidian7.Notice("\u2713 Answer inserted", 2e3);
+      new import_obsidian7.Notice(tr("\u2713 Answer inserted", "\u2713 Antwort eingef\xFCgt"), 2e3);
     } catch (e) {
       notice.hide();
-      new import_obsidian7.Notice("AI error: " + e.message);
+      new import_obsidian7.Notice(tr("AI error: ", "AI Fehler: ") + e.message);
     }
   }
 };

@@ -1,3 +1,4 @@
+import type { LanguageSetting } from "./i18n";
 export type CardType = "basic" | "dropdown" | "multilayer";
 
 export interface Flashcard {
@@ -38,6 +39,7 @@ export interface ExamGroup {
 }
 
 export interface PluginSettings {
+  language: LanguageSetting;
   examGroups: ExamGroup[];
   dailyReminderEnabled: boolean;
   aiEnabled: boolean;
@@ -52,6 +54,7 @@ export interface PluginSettings {
 }
 
 export const DEFAULT_SETTINGS: PluginSettings = {
+  language: "auto",
   examGroups: [],
   dailyReminderEnabled: true,
   aiEnabled: false,

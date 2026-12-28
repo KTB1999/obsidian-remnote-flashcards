@@ -1,3 +1,4 @@
+import { tr, LanguageSetting } from "./i18n";
 import { App, PluginSettingTab, Setting, Notice, Modal, ButtonComponent } from "obsidian";
 import type RemNoteFlashcardsPlugin from "./main";
 import { aiGenerateAnswer } from "./ai";
@@ -18,17 +19,17 @@ class ExamGroupModal extends Modal {
   onOpen() {
     const { contentEl } = this;
     contentEl.addClass("remnote-group-modal");
-    contentEl.createEl("h3", { text: "Edit exam group" });
+    contentEl.createEl("h3", { text: tr("Edit exam group", "Prüfungsgruppe bearbeiten") });
 
     new Setting(contentEl)
       .setName("Name")
-      .setDesc("z.B. 'Fruit Growing exam'")
+      .setDesc(tr("z.B. 'Fruit Growing exam'", "z.B. 'Obstbau Klausur'"))
       .addText((t) =>
         t.setValue(this.group.name).onChange((v) => (this.group.name = v))
       );
 
     new Setting(contentEl)
-      .setName("Exam date")
+      .setName(tr("Exam date", "Prüfungsdatum"))
       .setDesc("Format: YYYY-MM-DD")
       .addText((t) =>
         t
@@ -38,11 +39,11 @@ class ExamGroupModal extends Modal {
       );
 
     new Setting(contentEl)
-      .setName("Linked paths")
+      .setName(tr("Linked paths", "Verknüpfte Pfade"))
       .setDesc(
-        "One note or folder per line.\n" +
-        "Folder: 'Sources/Lecture Notes/Agriculture/'\n" +
-        "Note: 'Sources/Lecture Notes/Agriculture/Fruit Growing.md'"
+        tr("One note or folder per line.\n", "Eine Notiz oder ein Ordner pro Zeile.\n") +
+        tr("Folder: 'Sources/Lecture Notes/Agriculture/'\n", "Ordner: 'Sources/VL Notizen/Agrarwissenschaften/'\n") +
+        tr("Note: 'Sources/Lecture Notes/Agriculture/Fruit Growing.md'", "Notiz: 'Sources/VL Notizen/Agrarwissenschaften/Obstbau SS2026.md'")
       )
       .addTextArea((ta) => {
         ta.setValue(this.group.paths.join("\n"));
@@ -58,11 +59,11 @@ class ExamGroupModal extends Modal {
 
     new Setting(contentEl).addButton((btn) =>
       btn
-        .setButtonText("Save")
+        .setButtonText(tr("Save", "Speichern"))
         .setCta()
         .onClick(() => {
           if (!this.group.name) {
-            new Notice("Please enter a name.");
+            new Notice(tr("Please enter a name.", "Bitte einen Namen eingeben."));
             return;
           }
           this.onSave(this.group);
@@ -88,55 +89,75 @@ export class RemNoteSettingsTab extends PluginSettingTab {
   display(): void {
     const { containerEl } = this;
     containerEl.empty();
-    containerEl.createEl("h2", { text: "RemNote Flashcards — Settings" });
+    containerEl.createEl("h2", { text: tr("RemNote Flashcards — Settings", "RemNote Flashcards — Einstellungen") });
+
+    // ===== LANGUAGE =====
+    new Setting(containerEl)
+      .setName("Language / Sprache")
+      .setDesc(tr(
+        "Automatic follows Obsidian's display language. The plugin reloads after a change.",
+        "Automatisch folgt der Anzeigesprache von Obsidian. Nach einer Änderung lädt das Plugin neu."
+      ))
+      .addDropdown((dd) =>
+        dd
+          .addOption("auto", tr("Automatic", "Automatisch"))
+          .addOption("en", "English")
+          .addOption("de", "Deutsch")
+          .setValue(this.plugin.pluginData.settings.language)
+          .onChange(async (value) => {
+            this.plugin.pluginData.settings.language = value as LanguageSetting;
+            await this.plugin.savePluginData();
+            await reloadPlugin(this.plugin);
+          })
+      );
 
     // ===== UPDATE =====
     containerEl.createEl("h3", { text: "Plugin-Update" });
 
     const currentVersion = this.plugin.manifest.version;
     const updateSetting  = new Setting(containerEl)
-      .setName(`Current version: v${currentVersion}`)
-      .setDesc("Checks GitHub for new releases and installs them directly.");
+      .setName(tr(`Current version: v${currentVersion}`, `Aktuelle Version: v${currentVersion}`))
+      .setDesc(tr("Checks GitHub for new releases and installs them directly.", "Prüft GitHub auf neue Releases und installiert sie direkt."));
 
     let checkBtn: ButtonComponent;
     updateSetting.addButton((btn) => {
       checkBtn = btn;
-      btn.setButtonText("Check for updates").onClick(async () => {
-        btn.setButtonText("Checking…").setDisabled(true);
+      btn.setButtonText(tr("Check for updates", "Auf Updates prüfen")).onClick(async () => {
+        btn.setButtonText(tr("Checking…", "Prüfe…")).setDisabled(true);
         try {
           const result = await checkForUpdate(currentVersion);
           if (!result.hasUpdate) {
-            btn.setButtonText(`✓ Up to date (v${currentVersion})`).setDisabled(false);
-            new Notice("No update available — you have the latest version.", 4000);
+            btn.setButtonText(tr(`✓ Up to date (v${currentVersion})`, `✓ Aktuell (v${currentVersion})`)).setDisabled(false);
+            new Notice(tr("No update available — you have the latest version.", "Kein Update verfügbar — du hast die neueste Version."), 4000);
             return;
           }
           // New version found — swap button to install
-          btn.setButtonText(`⬇ v${result.latestVersion} install`).setDisabled(false);
+          btn.setButtonText(tr(`⬇ v${result.latestVersion} install`, `⬇ v${result.latestVersion} installieren`)).setDisabled(false);
           btn.setCta();
           updateSetting.setDesc(
-            `New version v${result.latestVersion} available! ` +
-            `Click the button to install — Obsidian then reloads the plugin.`
+            tr(`New version v${result.latestVersion} available! `, `Neue Version v${result.latestVersion} verfügbar! `) +
+            tr(`Click the button to install — Obsidian then reloads the plugin.`, `Klick auf den Button um zu installieren — Obsidian lädt das Plugin danach neu.`)
           );
           btn.onClick(async () => {
-            btn.setButtonText("Installing…").setDisabled(true);
+            btn.setButtonText(tr("Installing…", "Installiere…")).setDisabled(true);
             try {
               await downloadAndInstall(this.plugin, result.assets);
-              new Notice(`✓ v${result.latestVersion} installed — reloading plugin…`, 3000);
+              new Notice(tr(`✓ v${result.latestVersion} installed — reloading plugin…`, `✓ v${result.latestVersion} installiert — Plugin wird neu geladen…`), 3000);
               setTimeout(() => reloadPlugin(this.plugin), 1000);
             } catch (e: any) {
-              new Notice("✗ Update failed: " + e.message, 8000);
-              btn.setButtonText(`⬇ v${result.latestVersion} install`).setDisabled(false);
+              new Notice(tr("✗ Update failed: ", "✗ Update fehlgeschlagen: ") + e.message, 8000);
+              btn.setButtonText(tr(`⬇ v${result.latestVersion} install`, `⬇ v${result.latestVersion} installieren`)).setDisabled(false);
             }
           });
         } catch (e: any) {
-          new Notice("✗ Connection error: " + e.message, 8000);
-          btn.setButtonText("Check for updates").setDisabled(false);
+          new Notice(tr("✗ Connection error: ", "✗ Verbindungsfehler: ") + e.message, 8000);
+          btn.setButtonText(tr("Check for updates", "Auf Updates prüfen")).setDisabled(false);
         }
       });
     });
 
     // ===== PRÜFUNGSPLANUNG =====
-    containerEl.createEl("h3", { text: "Exams" });
+    containerEl.createEl("h3", { text: tr("Exams", "Prüfungen") });
 
     const groups = this.plugin.pluginData.settings.examGroups;
 
@@ -145,10 +166,10 @@ export class RemNoteSettingsTab extends PluginSettingTab {
     this.renderGroupList(groupsContainer);
 
     new Setting(containerEl)
-      .setName("Add new exam")
-      .setDesc("Create an exam group and link it to notes or folders.")
+      .setName(tr("Add new exam", "Neue Prüfung hinzufügen"))
+      .setDesc(tr("Create an exam group and link it to notes or folders.", "Erstelle eine Prüfungsgruppe und verknüpfe sie mit Notizen oder Ordnern."))
       .addButton((btn) =>
-        btn.setButtonText("+ Add").onClick(() => {
+        btn.setButtonText(tr("+ Add", "+ Hinzufügen")).onClick(() => {
           const newGroup: ExamGroup = {
             id: Date.now().toString(),
             name: "",
@@ -164,8 +185,8 @@ export class RemNoteSettingsTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName("New cards per day (fallback)")
-      .setDesc("Used when a card has no exam date.")
+      .setName(tr("New cards per day (fallback)", "Neue Karten pro Tag (Fallback)"))
+      .setDesc(tr("Used when a card has no exam date.", "Wird verwendet, wenn kein Prüfungsdatum für eine Karte gesetzt ist."))
       .addSlider((slider) =>
         slider
           .setLimits(5, 100, 5)
@@ -178,8 +199,8 @@ export class RemNoteSettingsTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName("Daily reminder")
-      .setDesc("Shows a notification on startup when cards are due.")
+      .setName(tr("Daily reminder", "Tägliche Erinnerung"))
+      .setDesc(tr("Shows a notification on startup when cards are due.", "Zeigt beim Start eine Benachrichtigung, wenn Karten fällig sind."))
       .addToggle((toggle) =>
         toggle
           .setValue(this.plugin.pluginData.settings.dailyReminderEnabled)
@@ -190,17 +211,17 @@ export class RemNoteSettingsTab extends PluginSettingTab {
       );
 
     // ===== SCAN-ORDNER =====
-    containerEl.createEl("h3", { text: "Scan folders" });
+    containerEl.createEl("h3", { text: tr("Scan folders", "Scan-Ordner") });
 
     new Setting(containerEl)
-      .setName("Flashcard folders")
+      .setName(tr("Flashcard folders", "Ordner für Karteikarten"))
       .setDesc(
-        "Only these folders are scanned for :: and ::: cards. " +
-        "One folder per line. Leave empty = whole vault.\n" +
-        "Example: Sources"
+        tr("Only these folders are scanned for :: and ::: cards. ", "Nur diese Ordner werden nach :: und ::: Karten abgesucht. ") +
+        tr("One folder per line. Leave empty = whole vault.\n", "Ein Ordner pro Zeile. Leer lassen = ganzer Vault.\n") +
+        tr("Example: Sources", "Beispiel: Sources")
       )
       .addTextArea((ta) => {
-        ta.setPlaceholder("Sources\nSources/Lecture Notes");
+        ta.setPlaceholder(tr("Sources\nSources/Lecture Notes", "Sources\nSources/VL Notizen"));
         ta.setValue(this.plugin.pluginData.settings.scanFolders.join("\n"));
         ta.inputEl.rows = 4;
         ta.inputEl.style.width = "100%";
@@ -219,10 +240,10 @@ export class RemNoteSettingsTab extends PluginSettingTab {
     containerEl.createEl("h3", { text: "PDF Panel" });
 
     new Setting(containerEl)
-      .setName("Target folder for imported PDFs")
+      .setName(tr("Target folder for imported PDFs", "Zielordner für importierte PDFs"))
       .setDesc(
-        "PDFs imported via drag & drop are saved here in the vault.\n" +
-        "If your vault is synced (OneDrive, iCloud, Obsidian Sync), imported PDFs reach all devices automatically."
+        tr("PDFs imported via drag & drop are saved here in the vault.\n", "PDFs die per Drag & Drop importiert werden, landen hier im Vault.\n") +
+        tr("If your vault is synced (OneDrive, iCloud, Obsidian Sync), imported PDFs reach all devices automatically.", "Falls dein Vault synchronisiert wird (OneDrive, iCloud, Obsidian Sync), landen importierte PDFs automatisch auf allen Geräten.")
       )
       .addText((text) =>
         text
@@ -235,11 +256,11 @@ export class RemNoteSettingsTab extends PluginSettingTab {
       );
 
     // ===== KARTEN-SYNTAX =====
-    containerEl.createEl("h3", { text: "Card syntax" });
+    containerEl.createEl("h3", { text: tr("Card syntax", "Karten-Syntax") });
 
     new Setting(containerEl)
-      .setName("Basic card separator")
-      .setDesc("Default: ::  →  Question :: Answer")
+      .setName(tr("Basic card separator", "Basic-Karte Trennzeichen"))
+      .setDesc(tr("Default: ::  →  Question :: Answer", "Standard: ::  →  Frage :: Antwort"))
       .addText((text) =>
         text
           .setValue(this.plugin.pluginData.settings.cardSyntaxBasic)
@@ -250,8 +271,8 @@ export class RemNoteSettingsTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName("Dropdown card separator")
-      .setDesc("Default: :::  →  Term ::: Definition")
+      .setName(tr("Dropdown card separator", "Dropdown-Karte Trennzeichen"))
+      .setDesc(tr("Default: :::  →  Term ::: Definition", "Standard: :::  →  Begriff ::: Definition"))
       .addText((text) =>
         text
           .setValue(this.plugin.pluginData.settings.cardSyntaxDropdown)
@@ -265,11 +286,11 @@ export class RemNoteSettingsTab extends PluginSettingTab {
     containerEl.createEl("h3", { text: "AI" });
 
     new Setting(containerEl)
-      .setName("Enable AI")
+      .setName(tr("Enable AI", "AI aktivieren"))
       .setDesc(
-        "Enables two features:\n" +
-        "1. Command 'AI: Generate answer' while writing (Ctrl+P)\n" +
-        "2. '✦ Explain' button after flipping a card"
+        tr("Enables two features:\n", "Aktiviert zwei Funktionen:\n") +
+        tr("1. Command 'AI: Generate answer' while writing (Ctrl+P)\n", "1. Command 'AI Antwort generieren' beim Schreiben (Strg+P)\n") +
+        tr("2. '✦ Explain' button after flipping a card", "2. '✦ Erklären'-Button nach dem Umdrehen einer Karte")
       )
       .addToggle((toggle) =>
         toggle
@@ -282,7 +303,7 @@ export class RemNoteSettingsTab extends PluginSettingTab {
 
     // ── Provider presets ──────────────────────────────────────────────────
     const presets: Record<string, { url: string; model: string; keyHint: string }> = {
-      "🖥️ Ollama (local)": {
+      [tr("🖥️ Ollama (local)", "🖥️ Ollama (lokal)")]: {
         url:     "http://localhost:11434/v1",
         model:   "llama3.2",
         keyHint: "ollama",
@@ -290,7 +311,7 @@ export class RemNoteSettingsTab extends PluginSettingTab {
       "⚡ NVIDIA NIM": {
         url:     "https://integrate.api.nvidia.com/v1",
         model:   "meta/llama-3.1-8b-instruct",
-        keyHint: "nvapi-… (free at build.nvidia.com)",
+        keyHint: tr("nvapi-… (free at build.nvidia.com)", "nvapi-… (kostenlos auf build.nvidia.com)"),
       },
       "☁️ OpenAI": {
         url:     "https://api.openai.com/v1",
@@ -300,7 +321,7 @@ export class RemNoteSettingsTab extends PluginSettingTab {
       "🔀 OpenRouter": {
         url:     "https://openrouter.ai/api/v1",
         model:   "meta-llama/llama-3.1-8b-instruct:free",
-        keyHint: "sk-or-… (openrouter.ai — has free models)",
+        keyHint: tr("sk-or-… (openrouter.ai — has free models)", "sk-or-… (openrouter.ai — hat kostenlose Modelle)"),
       },
     };
 
@@ -311,7 +332,7 @@ export class RemNoteSettingsTab extends PluginSettingTab {
 
     const presetSetting = new Setting(containerEl)
       .setName("Provider Preset")
-      .setDesc("Quick select — fills in URL and model. Enter the API key separately.");
+      .setDesc(tr("Quick select — fills in URL and model. Enter the API key separately.", "Schnellauswahl — füllt URL und Modell aus. API Key separat eintragen."));
 
     for (const [label, preset] of Object.entries(presets)) {
       presetSetting.addButton((btn) =>
@@ -321,8 +342,8 @@ export class RemNoteSettingsTab extends PluginSettingTab {
           await this.plugin.savePluginData();
           if (urlInputRef)   urlInputRef.value   = preset.url;
           if (modelInputRef) modelInputRef.value = preset.model;
-          if (keyHintEl)     keyHintEl.textContent = `Key format: ${preset.keyHint}`;
-          new Notice(`✓ ${label} loaded`, 2000);
+          if (keyHintEl)     keyHintEl.textContent = tr(`Key format: ${preset.keyHint}`, `Key-Format: ${preset.keyHint}`);
+          new Notice(tr(`✓ ${label} loaded`, `✓ ${label} geladen`), 2000);
         })
       );
     }
@@ -330,7 +351,7 @@ export class RemNoteSettingsTab extends PluginSettingTab {
     // ── Manual fields ─────────────────────────────────────────────────────
     new Setting(containerEl)
       .setName("Base URL")
-      .setDesc("OpenAI-compatible API endpoint.")
+      .setDesc(tr("OpenAI-compatible API endpoint.", "OpenAI-kompatibler API-Endpunkt."))
       .addText((text) => {
         urlInputRef = text.inputEl;
         text
@@ -343,12 +364,12 @@ export class RemNoteSettingsTab extends PluginSettingTab {
 
     const keySetting = new Setting(containerEl)
       .setName("API Key")
-      .setDesc("For Ollama: 'ollama'. For cloud providers: your personal key.");
+      .setDesc(tr("For Ollama: 'ollama'. For cloud providers: your personal key.", "Für Ollama: 'ollama'. Für Cloud-Provider: dein persönlicher Key."));
     keyHintEl = keySetting.descEl.createEl("span", { cls: "remnote-key-hint" });
     keySetting.addText((text) => {
       text.inputEl.type = "password";
       text
-        .setPlaceholder("Enter API key…")
+        .setPlaceholder(tr("Enter API key…", "API Key eingeben…"))
         .setValue(this.plugin.pluginData.settings.aiApiKey)
         .onChange(async (value) => {
           this.plugin.pluginData.settings.aiApiKey = value;
@@ -357,8 +378,8 @@ export class RemNoteSettingsTab extends PluginSettingTab {
     });
 
     new Setting(containerEl)
-      .setName("Model")
-      .setDesc("Model name exactly as the provider expects it.")
+      .setName(tr("Model", "Modell"))
+      .setDesc(tr("Model name exactly as the provider expects it.", "Modellname exakt wie vom Provider erwartet."))
       .addText((text) => {
         modelInputRef = text.inputEl;
         text
@@ -370,8 +391,8 @@ export class RemNoteSettingsTab extends PluginSettingTab {
       });
 
     new Setting(containerEl)
-      .setName("Test connection")
-      .setDesc("Sends a short test question — confirms that key, URL and model are correct.")
+      .setName(tr("Test connection", "Verbindung testen"))
+      .setDesc(tr("Sends a short test question — confirms that key, URL and model are correct.", "Sendet eine kurze Testfrage — bestätigt dass Key, URL und Modell korrekt sind."))
       .addButton((btn) =>
         btn.setButtonText("Test").setCta().onClick(async () => {
           const tmpSettings = { ...this.plugin.pluginData.settings, aiEnabled: true };
@@ -383,7 +404,7 @@ export class RemNoteSettingsTab extends PluginSettingTab {
             );
             new Notice("✓ AI OK: " + result.slice(0, 120), 6000);
           } catch (e: any) {
-            new Notice("✗ AI error: " + e.message, 8000);
+            new Notice(tr("✗ AI error: ", "✗ AI Fehler: ") + e.message, 8000);
           }
         })
       );
@@ -395,7 +416,7 @@ export class RemNoteSettingsTab extends PluginSettingTab {
 
     if (groups.length === 0) {
       container.createEl("p", {
-        text: "No exams created yet.",
+        text: tr("No exams created yet.", "Noch keine Prüfungen angelegt."),
         cls: "remnote-settings-empty",
       });
       return;
@@ -407,18 +428,18 @@ export class RemNoteSettingsTab extends PluginSettingTab {
       const info = row.createDiv("remnote-settings-group-info");
       info.createEl("span", { text: group.name, cls: "remnote-settings-group-name" });
       info.createEl("span", {
-        text: group.examDate ? `  📅 ${group.examDate}` : "  (no date)",
+        text: group.examDate ? `  📅 ${group.examDate}` : tr("  (no date)", "  (kein Datum)"),
         cls: "remnote-settings-group-date",
       });
       info.createEl("span", {
-        text: `  ${group.paths.length} path(s)`,
+        text: tr(`  ${group.paths.length} path(s)`, `  ${group.paths.length} Pfad(e)`),
         cls: "remnote-settings-group-paths",
       });
 
       const actions = row.createDiv("remnote-settings-group-actions");
 
       // Edit button
-      const editBtn = actions.createEl("button", { text: "Edit", cls: "remnote-btn-small" });
+      const editBtn = actions.createEl("button", { text: tr("Edit", "Bearbeiten"), cls: "remnote-btn-small" });
       editBtn.onclick = () => {
         new ExamGroupModal(this.app, group, async (saved) => {
           const idx = this.plugin.pluginData.settings.examGroups.findIndex((g) => g.id === saved.id);

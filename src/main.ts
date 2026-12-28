@@ -1,3 +1,4 @@
+import { tr, setLanguage } from "./i18n";
 import { Plugin, TFile, Notice, Editor, MarkdownView } from "obsidian";
 import { PluginData, DEFAULT_SETTINGS, Flashcard, cardBelongsToGroup } from "./types";
 import { parseFlashcards } from "./parser";
@@ -24,6 +25,7 @@ export default class RemNoteFlashcardsPlugin extends Plugin {
 
   async onload() {
     await this.loadPluginData();
+    setLanguage(this.pluginData.settings.language);
 
     // Register PDF panel view
     this.registerView(PDF_PANEL_VIEW_TYPE, (leaf) => new PdfPanelView(leaf, this));
@@ -35,49 +37,49 @@ export default class RemNoteFlashcardsPlugin extends Plugin {
     this.ribbonBadgeEl = ribbonIcon.createSpan("remnote-ribbon-badge");
 
     // Ribbon icon — PDF panel
-    this.addRibbonIcon("file-text", "Open PDF panel", () => this.openPdfPanel());
+    this.addRibbonIcon("file-text", tr("Open PDF panel", "PDF Panel öffnen"), () => this.openPdfPanel());
 
     // ── Commands ──────────────────────────────────────────────
     this.addCommand({
       id: "open-session-picker",
-      name: "Start study session",
+      name: tr("Start study session", "Lernsitzung starten"),
       callback: () => this.openSessionPicker(),
     });
 
     this.addCommand({
       id: "review-current-note",
-      name: "Study active note",
+      name: tr("Study active note", "Aktive Notiz lernen"),
       callback: () => this.reviewCurrentNote(),
     });
 
     this.addCommand({
       id: "show-stats",
-      name: "Show statistics",
+      name: tr("Show statistics", "Statistiken anzeigen"),
       callback: () => this.showStats(),
     });
 
     this.addCommand({
       id: "browse-cards",
-      name: "Browse flashcards",
+      name: tr("Browse flashcards", "Karteikarten durchsuchen"),
       callback: () => this.browseCards(),
     });
 
     this.addCommand({
       id: "open-pdf-panel",
-      name: "Open PDF panel",
+      name: tr("Open PDF panel", "PDF Panel öffnen"),
       callback: () => this.openPdfPanel(),
     });
 
     this.addCommand({
       id: "pdf-insert-page-ref",
-      name: "PDF: Insert page reference into note",
+      name: tr("PDF: Insert page reference into note", "PDF: Seitenreferenz in Notiz einfügen"),
       callback: () => this.pdfInsertRef(),
     });
 
     // AI autofill: generates answer for "Frage :: " on the current line
     this.addCommand({
       id: "ai-autofill-card",
-      name: "AI: Generate answer for the card on this line",
+      name: tr("AI: Generate answer for the card on this line", "AI: Antwort für Karte auf dieser Zeile generieren"),
       editorCallback: async (editor: Editor) => {
         await this.aiAutofillCard(editor);
       },
@@ -107,7 +109,7 @@ export default class RemNoteFlashcardsPlugin extends Plugin {
             (f) => f.name === pdfRef || f.path === pdfRef || f.basename === pdfRef
           );
           if (!pdfFile) {
-            new Notice(`PDF not found: ${pdfRef}`);
+            new Notice(tr(`PDF not found: ${pdfRef}`, `PDF nicht gefunden: ${pdfRef}`));
             return;
           }
 
@@ -181,12 +183,14 @@ export default class RemNoteFlashcardsPlugin extends Plugin {
         pdfLinks: raw.pdfLinks ?? {},
         lastSession: raw.lastSession ?? null,
       };
+      setLanguage(this.pluginData.settings.language);
+
       // Migrate old single examDate field
       const s = this.pluginData.settings as any;
       if (s.examDate && this.pluginData.settings.examGroups.length === 0) {
         this.pluginData.settings.examGroups = [{
           id: "migrated",
-          name: "Exam",
+          name: tr("Exam", "Prüfung"),
           examDate: s.examDate,
           paths: [],
         }];
@@ -301,11 +305,11 @@ export default class RemNoteFlashcardsPlugin extends Plugin {
           const days = Math.max(0, Math.round(
             (new Date(next.examDate).getTime() - Date.now()) / 86400000
           ));
-          urgentMsg = ` — ${next.name} in ${days} days`;
+          urgentMsg = tr(` — ${next.name} in ${days} days`, ` — ${next.name} in ${days} Tagen`);
         }
       }
       new Notice(
-        `📚 RemNote Flashcards: ${due} cards due today${urgentMsg}.\nClick the cards icon in the sidebar.`,
+        tr(`📚 RemNote Flashcards: ${due} cards due today${urgentMsg}.\nClick the cards icon in the sidebar.`, `📚 RemNote Flashcards: ${due} Karten heute fällig${urgentMsg}.\nKlicke auf das Karten-Icon in der Sidebar.`),
         8000
       );
     }
@@ -322,13 +326,13 @@ export default class RemNoteFlashcardsPlugin extends Plugin {
   async reviewCurrentNote() {
     const activeFile = this.app.workspace.getActiveFile();
     if (!activeFile) {
-      new Notice("No active note open.");
+      new Notice(tr("No active note open.", "Keine aktive Notiz geöffnet."));
       return;
     }
     await this.scanFile(activeFile);
     const cards = this.allCards.filter((c) => c.filePath === activeFile.path);
     if (cards.length === 0) {
-      new Notice("No flashcards in this note.\nUse :: or ::: to create some.");
+      new Notice(tr("No flashcards in this note.\nUse :: or ::: to create some.", "Keine Karteikarten in dieser Notiz.\nVerwende :: oder ::: zum Erstellen."));
       return;
     }
     new ReviewModal(this.app, this, cards, this.pluginData).open();
@@ -345,17 +349,17 @@ export default class RemNoteFlashcardsPlugin extends Plugin {
           this.allCards.filter((c) => cardBelongsToGroup(c, g)),
           this.pluginData
         );
-        groupLines += `\n  ${g.name}: ${due} due / ${total} total`;
+        groupLines += tr(`\n  ${g.name}: ${due} due / ${total} total`, `\n  ${g.name}: ${due} fällig / ${total} gesamt`);
       }
     }
 
     new Notice(
       `📊 RemNote Flashcards\n\n` +
-      `Total: ${stats.total} cards\n` +
-      `✅ Learned: ${stats.learned}\n` +
-      `🔴 Due: ${stats.due}\n` +
-      `🆕 New: ${stats.unseen}` +
-      (groupLines ? `\n\nBy exam:${groupLines}` : ""),
+      tr(`Total: ${stats.total} cards\n`, `Gesamt: ${stats.total} Karten\n`) +
+      tr(`✅ Learned: ${stats.learned}\n`, `✅ Gelernt: ${stats.learned}\n`) +
+      tr(`🔴 Due: ${stats.due}\n`, `🔴 Fällig: ${stats.due}\n`) +
+      tr(`🆕 New: ${stats.unseen}`, `🆕 Neu: ${stats.unseen}`) +
+      (groupLines ? tr(`\n\nBy exam:${groupLines}`, `\n\nNach Prüfung:${groupLines}`) : ""),
       12000
     );
   }
@@ -382,7 +386,7 @@ export default class RemNoteFlashcardsPlugin extends Plugin {
     // Delegate to the open panel view if it exists
     const leaves = this.app.workspace.getLeavesOfType(PDF_PANEL_VIEW_TYPE);
     if (leaves.length === 0) {
-      new Notice("The PDF panel is not open. Open it first with 'Open PDF panel'.");
+      new Notice(tr("The PDF panel is not open. Open it first with 'Open PDF panel'.", "PDF Panel ist nicht geöffnet. Öffne es zuerst mit 'PDF Panel öffnen'."));
       return;
     }
     const view = leaves[0].view as PdfPanelView;
@@ -392,7 +396,7 @@ export default class RemNoteFlashcardsPlugin extends Plugin {
   // ── AI Autofill (while writing) ────────────────────────────
   async aiAutofillCard(editor: Editor) {
     if (!this.pluginData.settings.aiEnabled) {
-      new Notice("AI is not enabled. Please enable it in Settings → AI.");
+      new Notice(tr("AI is not enabled. Please enable it in Settings → AI.", "AI ist nicht aktiviert. Bitte in Einstellungen → AI aktivieren."));
       return;
     }
 
@@ -408,7 +412,7 @@ export default class RemNoteFlashcardsPlugin extends Plugin {
     if (tripleIdx !== -1) {
       const after = lineText.slice(tripleIdx + 3).trim();
       if (after !== "") {
-        new Notice("This line already has an answer.");
+        new Notice(tr("This line already has an answer.", "Diese Zeile hat bereits eine Antwort."));
         return;
       }
       front = lineText.slice(0, tripleIdx).trim();
@@ -419,7 +423,7 @@ export default class RemNoteFlashcardsPlugin extends Plugin {
       if (basicIdx !== -1) {
         const after = lineText.slice(basicIdx + 2).trim();
         if (after !== "") {
-          new Notice("This line already has an answer.");
+          new Notice(tr("This line already has an answer.", "Diese Zeile hat bereits eine Antwort."));
           return;
         }
         front = lineText.slice(0, basicIdx).trim();
@@ -428,16 +432,16 @@ export default class RemNoteFlashcardsPlugin extends Plugin {
     }
 
     if (!front) {
-      new Notice("No :: or ::: found on this line.\nExample: Question :: ");
+      new Notice(tr("No :: or ::: found on this line.\nExample: Question :: ", "Kein :: oder ::: auf dieser Zeile gefunden.\nBeispiel: Frage :: "));
       return;
     }
 
-    const notice = new Notice("✦ AI is generating an answer...", 0);
+    const notice = new Notice(tr("✦ AI is generating an answer...", "✦ AI generiert Antwort..."), 0);
     try {
       const answer = await aiGenerateAnswer(front, "", this.pluginData.settings);
       notice.hide();
       if (!answer) {
-        new Notice("The AI returned no answer.");
+        new Notice(tr("The AI returned no answer.", "AI hat keine Antwort zurückgegeben."));
         return;
       }
       // Insert answer after the separator (with a space)
@@ -446,10 +450,10 @@ export default class RemNoteFlashcardsPlugin extends Plugin {
         { line: cursor.line, ch: insertPos },
         { line: cursor.line, ch: insertPos }
       );
-      new Notice("✓ Answer inserted", 2000);
+      new Notice(tr("✓ Answer inserted", "✓ Antwort eingefügt"), 2000);
     } catch (e) {
       notice.hide();
-      new Notice("AI error: " + e.message);
+      new Notice(tr("AI error: ", "AI Fehler: ") + e.message);
     }
   }
 }

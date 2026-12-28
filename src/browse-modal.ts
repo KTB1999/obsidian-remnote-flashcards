@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { App, Modal, MarkdownRenderer, TFile, Notice } from "obsidian";
 import { Flashcard, PluginData, ReviewRecord } from "./types";
 import { isDue } from "./sm2";
@@ -21,12 +22,12 @@ function classifyCard(card: Flashcard, data: PluginData): BrowseTab {
 }
 
 const TAB_LABELS: Record<BrowseTab, string> = {
-  all:   "All",
-  new:   "New",
-  again: "Again",
-  hard:  "Hard",
-  good:  "Good",
-  easy:  "Easy",
+  get all() { return tr("All", "Alle"); },
+  get new() { return tr("New", "Neu"); },
+  get again() { return tr("Again", "Wieder"); },
+  get hard() { return tr("Hard", "Schwer"); },
+  get good() { return tr("Good", "Gut"); },
+  get easy() { return tr("Easy", "Einfach"); },
 };
 
 const TAB_COLORS: Record<BrowseTab, string> = {
@@ -81,13 +82,13 @@ export class BrowseModal extends Modal {
     for (const c of all) counts[c.tab]++;
 
     // ── Header ──
-    contentEl.createEl("h2", { text: "Flashcards", cls: "remnote-browse-title" });
+    contentEl.createEl("h2", { text: tr("Flashcards", "Karteikarten"), cls: "remnote-browse-title" });
 
     // ── Search ──
     const searchRow = contentEl.createDiv("remnote-browse-search-row");
     const searchInput = searchRow.createEl("input", {
       type: "text",
-      placeholder: "Search...",
+      placeholder: tr("Search...", "Suchen..."),
       cls: "remnote-browse-search",
     });
     searchInput.value = this.searchQuery;
@@ -131,7 +132,7 @@ export class BrowseModal extends Modal {
     });
 
     if (filtered.length === 0) {
-      container.createEl("p", { text: "No cards found.", cls: "remnote-browse-empty" });
+      container.createEl("p", { text: tr("No cards found.", "Keine Karten gefunden."), cls: "remnote-browse-empty" });
       return;
     }
 
@@ -161,10 +162,10 @@ export class BrowseModal extends Modal {
         meta.createEl("span", {
           text: `↻ ${record.interval}d`,
           cls: "remnote-browse-interval",
-          title: `Next review: ${record.dueDate}`,
+          title: tr(`Next review: ${record.dueDate}`, `Nächste Wiederholung: ${record.dueDate}`),
         });
       }
-      const srcBtn = meta.createEl("button", { cls: "remnote-btn-source remnote-browse-src-btn", title: "Open in note" });
+      const srcBtn = meta.createEl("button", { cls: "remnote-btn-source remnote-browse-src-btn", title: tr("Open in note", "In Notiz öffnen") });
       srcBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>`;
       srcBtn.onclick = (e) => { e.stopPropagation(); this.openSource(card); };
 
@@ -187,10 +188,10 @@ export class BrowseModal extends Modal {
         if (record) {
           const statsEl = row.createDiv("remnote-browse-stats");
           statsEl.innerHTML =
-            `<span>Repetitions: <b>${record.repetitions}</b></span>` +
-            `<span>Interval: <b>${record.interval} days</b></span>` +
+            tr(`<span>Repetitions: <b>${record.repetitions}</b></span>`, `<span>Wiederholungen: <b>${record.repetitions}</b></span>`) +
+            tr(`<span>Interval: <b>${record.interval} days</b></span>`, `<span>Intervall: <b>${record.interval} Tage</b></span>`) +
             `<span>Ease: <b>${record.easeFactor.toFixed(2)}</b></span>` +
-            `<span>Due: <b>${record.dueDate}</b></span>`;
+            tr(`<span>Due: <b>${record.dueDate}</b></span>`, `<span>Fällig: <b>${record.dueDate}</b></span>`);
         }
       }
     }
@@ -199,7 +200,7 @@ export class BrowseModal extends Modal {
   private async openSource(card: Flashcard) {
     const file = this.app.vault.getAbstractFileByPath(card.filePath);
     if (!(file instanceof TFile)) {
-      new Notice("File not found: " + card.filePath);
+      new Notice(tr("File not found: ", "Datei nicht gefunden: ") + card.filePath);
       return;
     }
     this.close();

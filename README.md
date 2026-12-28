@@ -50,6 +50,12 @@ No API key is provided — each user connects their own account.
 
 ---
 
+## Language
+
+The plugin is available in **English** and **German**. By default it follows Obsidian's display language; change it under Settings → RemNote Flashcards → *Language / Sprache*.
+
+---
+
 ## Installation
 
 ### Via BRAT (recommended — one click)

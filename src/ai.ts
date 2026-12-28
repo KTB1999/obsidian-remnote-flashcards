@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { PluginSettings } from "./types";
 
 // Strip qwen3/DeepSeek thinking-mode blocks from response (no-op for other models)
@@ -53,9 +54,9 @@ async function callAI(prompt: string, settings: PluginSettings, maxTokens = 300)
 
   if (!content) {
     throw new Error(
-      "No answer from the model.\n" +
-      "Check model name, API key and base URL.\n" +
-      "(Raw response: " + JSON.stringify(json).slice(0, 150) + ")"
+      tr("No answer from the model.\n", "Keine Antwort vom Modell.\n") +
+      tr("Check model name, API key and base URL.\n", "Prüfe Modellname, API Key und Base URL.\n") +
+      tr("(Raw response: ", "(Rohinhalt: ") + JSON.stringify(json).slice(0, 150) + ")"
     );
   }
 
